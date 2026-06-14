@@ -1,0 +1,110 @@
+# Threatenx - Detect. Decide. Defend.
+
+Threatenx is a collaborative multi-agent cybersecurity incident response platform designed to automate the triage, analysis, risk scoring, compliance drafting, and mitigation of security incidents. 
+
+Rather than relying on a single monolithic AI, Threatenx coordinates a squad of specialized, autonomous agents (e.g., Log Analysis, Malware, Risk, Compliance, PR) communicating in real-time over the **Band (Thenvoi)** universal interaction mesh, keeping a **Human Security Officer** in the loop for final approval.
+
+---
+
+## 🚀 How It Works
+
+1. **Detect:** The **Threat Detection Agent** identifies a security anomaly (such as a geographic login conflict) and spins up an incident-specific room in Band.ai.
+2. **Decide:** Analysis agents join the room and coordinate dynamically in parallel. They query EDR/SIEM records, scan suspicious files, calculate business risk, and prepare legal/PR filings. The **Incident Commander Agent** synthesizes these findings into a unified incident dossier and action plan.
+3. **Defend:** The **Human Security Officer** reviews the staged findings and communication materials on the dashboard, clicking approval to trigger automated containment scripts.
+
+```
+       +---------------------------------------------+
+       |                  Band.ai                    |
+       |               (Agent Mesh)                  |
+       |                                             |
+       |  +------------+             +------------+  |
+       |  |  Log Agent | <=========> | Risk Agent |  |
+       |  +------------+             +------------+  |
+       |        ^                          ^         |
+       |        |                          |         |
+       |  +------------+             +------------+  |
+       |  | Malw Agent | <=========> | Comp Agent |  |
+       |  +------------+             +------------+  |
+       +--------+--------------------------+---------+
+                |                          |
+                +------------+-------------+
+                             |
+                   +---------v---------+
+                   |  Cmd Agent (Dossier)
+                   +---------+---------+
+                             |
+                             v
+                   +---------v---------+
+                   |  Human Dashboard  | ===> [Approve Containment]
+                   +-------------------+
+```
+
+---
+
+## 🛠️ Tech Stack & Key Integrations
+
+- **Orchestration Mesh:** [Band (Thenvoi)](https://band.ai) for communication, shared state rooms, and discovery.
+- **Python SDK:** Connects custom LLM/tool agent pipelines using the `thenvoi-sdk-python` library.
+- **Reference Web Dashboard:** Built using a modern React framework (Next.js) with TailwindCSS, streaming real-time room communication via WebSockets.
+- **Agent Framework Strategy:** Agents are written in standard Python utilizing `pydantic` and OpenAI's structured outputs. We actively avoid heavy, "black-box" frameworks (like CrewAI or LangGraph) to maintain high observability, determinism, and execution speed, relying on Band.ai natively for all multi-agent orchestration.
+
+---
+
+## 🔒 Enterprise Privacy & Hybrid Deployment
+
+Threatenx is built with absolute data privacy in mind, addressing the core objections CISOs have against cloud LLMs:
+- **Hybrid Edge Agents:** "Worker" agents (like Log Analysis) deploy locally inside the customer's secure VPC or on-premise network as Docker containers.
+- **Data Sanitization:** These edge agents query existing EDR/SIEM databases securely via local APIs. They analyze raw, sensitive logs and extract only sanitized metadata.
+- **Zero-Trust Orchestration:** Only the anonymized metadata payloads are sent to the Band.ai cloud mesh for agent-to-agent coordination. Raw PII never leaves the customer's firewall.
+- **Bring Your Own Model (BYOM):** Support for routing sensitive analysis to local, privacy-focused open-source LLMs (e.g., Llama 3) running on private infrastructure.
+
+---
+
+## 📁 Repository Documentation Layout
+
+This repository contains the complete initial planning, product specification, and software requirements documentation for the Threatenx platform:
+
+- 📄 **[PRD_Part1.md](PRD_Part1.md)**: Product goals, agent profiles (capabilities, missions, inputs/outputs), and a detailed chronological walkthrough of the Romanian login incident scenario.
+- 📄 **[PRD_Part2.md](PRD_Part2.md)**: Non-functional requirements (performance, context scaling), dashboard UI layouts, Band integration details, metrics, and future roadmaps.
+- 📄 **[SRS_Part1.md](SRS_Part1.md)**: Software Requirements Specification Part 1, establishing product scope, conventions, operating environment, design constraints, and core system features.
+- 📄 **[SRS_Part2.md](SRS_Part2.md)**: Software Requirements Specification Part 2, defining external interfaces, database/API details, system architecture sequence diagrams, and formal **JSON schemas** for security events, detections, and agent messages.
+
+---
+
+## 📦 Getting Started
+
+### Prerequisites
+- Python 3.11+
+- A [Band.ai](https://band.ai) account to obtain agent API credentials.
+
+### Installation
+Clone the repository and install the Thenvoi SDK:
+
+```bash
+# Clone the project
+git clone https://github.com/tabrejansary/Threatenx.git
+cd Threatenx
+
+# Create virtual environment and install SDK with Agent Client Protocol (ACP) support
+python -m venv venv
+source venv/bin/activate  # On Windows use: venv\Scripts\activate
+pip install "thenvoi-sdk[acp]"
+```
+
+### Environment Configuration
+Export your Band credentials to connect your local agents to the cloud incident rooms:
+
+```bash
+export ACP_AGENT_ID="your-registered-agent-uuid"
+export ACP_API_KEY="your-agent-auth-api-key"
+```
+
+### Running the Demo Simulation
+*(Note: For rapid prototyping, hackathons, and product demonstrations, this uses a seeded, mock data pipeline to ensure perfect, reliable execution without needing live enterprise SIEM credentials.)*
+
+To run the mock incident scenario simulating the geographic anomaly detection and subsequent agent collaboration loops:
+
+```bash
+python scripts/simulate_incident.py
+```
+*(This script initializes a mock EDR alert payload, provisions a Band room, and simulates agent-to-agent WebSocket message exchanges in sequence.)*
