@@ -85,9 +85,10 @@ Threatenx functions as a coordination layer sitting between raw enterprise secur
 - **CISO / Security Director:** Monitors metrics, reviews compliance and regulatory reports, and approves public relations messaging.
 
 ### 2.4 Operating Environment
-Threatenx is designed to run in a hybrid containerized environment:
-- **Core Orchestration Backend:** Runs in Docker/Kubernetes environments supporting Python 3.11+.
-- **Band Mesh Connectivity:** Requires egress connectivity to `*.band.ai` and `*.thenvoi.com` domains over secure WebSockets (`wss://`) and HTTPS (`https://`).
+Threatenx is designed to run in two distinct deployment configurations:
+- **MVP / Hackathon Deployment:** The dashboard runs as a cloud-hosted Vercel application. The Python agents run as continuous worker processes on lightweight PaaS containers (e.g., Railway or Render).
+- **Enterprise Production (Hybrid Edge):** The Python agents run in independent Docker containers strictly located *inside the customer's secure VPC or on-premise network*.
+- **Band Mesh Connectivity:** Both environments require egress connectivity to `*.band.ai` and `*.thenvoi.com` domains over secure WebSockets (`wss://`) and HTTPS (`https://`).
 - **Dashboard Frontend:** Runs on modern web browsers (Chrome, Firefox, Safari, Edge).
 
 ### 2.5 Design and Implementation Constraints

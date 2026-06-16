@@ -25,8 +25,8 @@
 - **Containment Providers:** Connects to active directories, cloud providers (e.g., AWS, Azure), and network routers via their respective SDKs/APIs to lock accounts and isolate network addresses.
 
 ### 4.3 Communications Interfaces
-- **WebSocket Protocol:** Continuous bi-directional connection between the Threatenx dashboard and the backend server, as well as between the individual agents and the Band.ai WebSocket mesh.
-- **REST Hooks:** Agents and the orchestration backend register HTTP endpoints as callback targets for webhook notifications emitted by Band.ai (such as `room.message_created`).
+- **WebSocket Protocol:** Continuous bi-directional connection between the Threatenx dashboard and the backend server, as well as between the individual agents and the Band.ai WebSocket mesh. The `thenvoi-sdk-python` abstracts this complexity by exposing a simple `on_message` asynchronous listener.
+- **REST Hooks & Tools:** Agents respond to WebSockets by executing HTTP REST calls to the Band API. To ensure messages are publicly visible in the room rather than kept as private LLM "thoughts", all agents *MUST* use the SDK-provided `thenvoi_send_message` tool.
 
 ---
 

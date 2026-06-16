@@ -44,9 +44,10 @@ Rather than relying on a single monolithic AI, Threatenx coordinates a squad of 
 ## 🛠️ Tech Stack & Key Integrations
 
 - **Orchestration Mesh:** [Band (Thenvoi)](https://band.ai) for communication, shared state rooms, and discovery.
-- **Python SDK:** Connects custom LLM/tool agent pipelines using the `thenvoi-sdk-python` library.
-- **Reference Web Dashboard:** Built using a modern React framework (Next.js) with TailwindCSS, streaming real-time room communication via WebSockets.
-- **Agent Framework Strategy:** Agents are written in standard Python utilizing `pydantic` and OpenAI's structured outputs. We actively avoid heavy, "black-box" frameworks (like CrewAI or LangGraph) to maintain high observability, determinism, and execution speed, relying on Band.ai natively for all multi-agent orchestration.
+- **Python SDK:** Connects custom LLM/tool agent pipelines using the `thenvoi-sdk-python` library. We use a **Composition Architecture** (via `SimpleAdapter`) rather than heavy frameworks.
+- **LLM Models:** We use a "Mix and Match" strategy. **Google Gemini (1.5 Flash)** for rapid structured output (Worker agents) and **Llama 3 (via Groq)** for high-level reasoning (Commander agent).
+- **Reference Web Dashboard:** Built using **Next.js (React)** with TailwindCSS, deployed to **Vercel**, streaming real-time room communication via WebSockets.
+- **Agent Hosting:** Designed to run continuously in the background on platforms like **Railway** or **Render** for rapid MVP deployment.
 
 ---
 
@@ -92,11 +93,23 @@ pip install "thenvoi-sdk[acp]"
 ```
 
 ### Environment Configuration
-Export your Band credentials to connect your local agents to the cloud incident rooms:
+You need two configuration files to run Threatenx:
 
+1. **`.env`** (For your LLM API Keys):
 ```bash
-export ACP_AGENT_ID="your-registered-agent-uuid"
-export ACP_API_KEY="your-agent-auth-api-key"
+GEMINI_API_KEY="your-gemini-key"
+GROQ_API_KEY="your-groq-key"
+```
+
+2. **`agent_config.yaml`** (For your Band Agent API Credentials):
+```yaml
+threat_detector:
+  agent_id: "uuid-from-band"
+  api_key: "api-key-from-band"
+log_analyzer:
+  agent_id: "uuid-from-band"
+  api_key: "api-key-from-band"
+# ... (repeat for all 7 agents)
 ```
 
 ### Running the Demo Simulation

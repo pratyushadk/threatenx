@@ -79,10 +79,10 @@ Threatenx uses **Band (Thenvoi)** as its event and messaging mesh. The integrati
 
 ### 3.2 Agent Connectivity Protocol (ACP)
 - Agents connect to the Band platform using the `thenvoi-sdk` (Python/JS).
-- Authentication is handled using agent-specific credentials:
-  - `ACP_AGENT_ID`: Identifies the agent profile.
-  - `ACP_API_KEY`: Verifies authorization to read/write to Band rooms.
-- The SDK manages WebSocket listener loops. When a `message_created` event occurs in a room where an agent is registered, the SDK wakes the agent's LLM engine, passes the room history as context, and awaits the agent's logic.
+- Authentication is handled using agent-specific credentials loaded dynamically from an `agent_config.yaml` file:
+  - `agent_id`: Identifies the agent profile.
+  - `api_key`: Verifies authorization to read/write to Band rooms.
+- The SDK manages WebSocket listener loops. When a `message_created` event occurs where an agent is `@mentioned`, the SDK wakes the agent's LLM engine, passes the room history as context, and awaits the agent's logic.
 
 ```
        +---------------------------------------------+
@@ -109,11 +109,12 @@ Threatenx uses **Band (Thenvoi)** as its event and messaging mesh. The integrati
 - **Platform-Mediated Memory:** Rather than using a database instance shared among agents, the Band room transcript acts as the single source of truth (SSoT) for the incident.
 - **State Serialization:** When an agent updates its findings, it serializes its structured data (e.g., threat models, file hashes) into the metadata block of its published message. This allows other agents to read the metadata programmatically rather than trying to parse markdown output.
 
-### 3.4 Agent Framework Strategy (Why Not CrewAI or LangGraph?)
-While frameworks like CrewAI and LangGraph are popular, Threatenx actively avoids them in favor of standard Python and lightweight libraries (like `pydantic` or raw API calls).
-- **Redundancy:** CrewAI's primary value proposition is multi-agent coordination, but the **Band.ai** platform already natively handles state, routing, memory, and chat history.
+### 3.4 Agent Framework Strategy (Composition Architecture)
+While frameworks like CrewAI and LangGraph are popular, Threatenx actively avoids them in favor of a standard Python "Composition Architecture" using the `thenvoi-sdk`.
+- **The SDK Architecture:** We subclass the SDK's `SimpleAdapter` to build a single, reusable `BaseThreatenxAdapter`. This handles the WebSocket connections and routes the `on_message` payloads directly to the LLMs.
+- **Redundancy:** CrewAI's primary value proposition is multi-agent coordination, but the **Band.ai** platform already natively handles state, routing via `@mentions`, memory, and chat history.
 - **Observability:** Heavy "black-box" frameworks abstract LLM calls and system prompts, making debugging difficult when an agent hallucinates or loops. Standard Python keeps the execution path deterministic.
-- **Speed & Simplicity:** By using lightweight scripts integrated with the `thenvoi-sdk-python`, agents can process JSON structures rapidly, allowing mixing of models (e.g., `gpt-4o-mini` for basic parsing, `gpt-4o` for the Commander) without framework bloat.
+- **"Mix and Match" LLMs:** By using lightweight scripts integrated with the `thenvoi-sdk-python`, agents can process JSON structures rapidly, allowing mixing of models (e.g., `gemini-1.5-flash` for fast, structured parsing, and `Llama-3-70B` via Groq for the Commander) without framework bloat.
 
 ---
 
