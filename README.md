@@ -86,11 +86,14 @@ Clone the repository and install the Thenvoi SDK:
 git clone https://github.com/tabrejansary/Threatenx.git
 cd Threatenx
 
-# Create virtual environment and install SDK with Agent Client Protocol (ACP) support
+# Create a virtual environment and install the backend dependencies
 python -m venv venv
 source venv/bin/activate  # On Windows use: venv\Scripts\activate
-pip install "thenvoi-sdk[acp]"
+pip install -r requirements.txt
 ```
+
+> The Band SDK ships as the `band-sdk` package (it imports as `band`) and provides
+> `Agent`, `SimpleAdapter`, `load_agent_config`, and the `band_*` platform tools.
 
 ### Environment Configuration
 You need two configuration files to run Threatenx:
@@ -120,4 +123,30 @@ To run the mock incident scenario simulating the geographic anomaly detection an
 ```bash
 python scripts/simulate_incident.py
 ```
-*(This script initializes a mock EDR alert payload, provisions a Band room, and simulates agent-to-agent WebSocket message exchanges in sequence.)*
+*(This runs all 7 agent brains through the in-process `MockMesh` — identical agent
+logic to live mode — seeding the Romanian geo-anomaly and printing the live
+collaboration feed. It writes the full incident to `data/incident.json` and
+`dashboard/public/incident.json` for the dashboard to render.)*
+
+### Going Live on the Band Mesh
+```bash
+python scripts/verify_setup.py          # confirm all 7 agents connect to Band
+bash   scripts/start_agents.sh          # run the 7 live agent workers
+python scripts/trigger_incident.py      # SOC/EDR webhook: create room + bootstrap
+```
+
+### The Dashboard (Next.js)
+```bash
+cd dashboard
+npm install
+npm run dev        # http://localhost:3000  (reads public/incident.json)
+```
+The dashboard renders the system timeline, the animated Band collaboration feed,
+the dossier/communications viewer, and the **Action Center** where the Human
+Security Officer approves staged containment (POSTs to `/api/approve`).
+
+### LLM "Mix and Match" notes
+- The **Incident Commander** reasons with **Llama 3 (70B) via Groq**.
+- The six **worker agents** parse with **Gemini Flash**. Every LLM call has a
+  graceful fallback to the seeded narrative, so the demo always completes even if
+  a key is rate-limited or offline.
