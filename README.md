@@ -6,7 +6,7 @@ Rather than relying on a single monolithic AI, Threatenx coordinates a squad of 
 
 ---
 
-## 🚀 How It Works
+## How It Works
 
 1. **Detect:** The **Threat Detection Agent** identifies a security anomaly (such as a geographic login conflict) and spins up an incident-specific room in Band.ai.
 2. **Decide:** Analysis agents join the room and coordinate dynamically in parallel. They query EDR/SIEM records, scan suspicious files, calculate business risk, and prepare legal/PR filings. The **Incident Commander Agent** synthesizes these findings into a unified incident dossier and action plan.
@@ -41,7 +41,7 @@ Rather than relying on a single monolithic AI, Threatenx coordinates a squad of 
 
 ---
 
-## 🛠️ Tech Stack & Key Integrations
+## Tech Stack & Key Integrations
 
 - **Orchestration Mesh:** [Band (Thenvoi)](https://band.ai) for communication, shared state rooms, and discovery.
 - **Python SDK:** Connects custom LLM/tool agent pipelines using the `thenvoi-sdk-python` library. We use a **Composition Architecture** (via `SimpleAdapter`) rather than heavy frameworks.
@@ -51,7 +51,7 @@ Rather than relying on a single monolithic AI, Threatenx coordinates a squad of 
 
 ---
 
-## 🔒 Enterprise Privacy & Hybrid Deployment
+## Enterprise Privacy & Hybrid Deployment
 
 Threatenx is built with absolute data privacy in mind, addressing the core objections CISOs have against cloud LLMs:
 - **Hybrid Edge Agents:** "Worker" agents (like Log Analysis) deploy locally inside the customer's secure VPC or on-premise network as Docker containers.
@@ -61,18 +61,18 @@ Threatenx is built with absolute data privacy in mind, addressing the core objec
 
 ---
 
-## 📁 Repository Documentation Layout
+## Repository Documentation Layout
 
 This repository contains the complete initial planning, product specification, and software requirements documentation for the Threatenx platform:
 
-- 📄 **[PRD_Part1.md](PRD_Part1.md)**: Product goals, agent profiles (capabilities, missions, inputs/outputs), and a detailed chronological walkthrough of the Romanian login incident scenario.
-- 📄 **[PRD_Part2.md](PRD_Part2.md)**: Non-functional requirements (performance, context scaling), dashboard UI layouts, Band integration details, metrics, and future roadmaps.
-- 📄 **[SRS_Part1.md](SRS_Part1.md)**: Software Requirements Specification Part 1, establishing product scope, conventions, operating environment, design constraints, and core system features.
-- 📄 **[SRS_Part2.md](SRS_Part2.md)**: Software Requirements Specification Part 2, defining external interfaces, database/API details, system architecture sequence diagrams, and formal **JSON schemas** for security events, detections, and agent messages.
+- **[PRD_Part1.md](PRD_Part1.md)**: Product goals, agent profiles (capabilities, missions, inputs/outputs), and a detailed chronological walkthrough of the Romanian login incident scenario.
+- **[PRD_Part2.md](PRD_Part2.md)**: Non-functional requirements (performance, context scaling), dashboard UI layouts, Band integration details, metrics, and future roadmaps.
+- **[SRS_Part1.md](SRS_Part1.md)**: Software Requirements Specification Part 1, establishing product scope, conventions, operating environment, design constraints, and core system features.
+- **[SRS_Part2.md](SRS_Part2.md)**: Software Requirements Specification Part 2, defining external interfaces, database/API details, system architecture sequence diagrams, and formal **JSON schemas** for security events, detections, and agent messages.
 
 ---
 
-## 📦 Getting Started
+## Getting Started
 
 ### Prerequisites
 - Python 3.11+
