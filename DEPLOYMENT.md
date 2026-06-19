@@ -30,19 +30,31 @@ The "backend" of Threatenx consists of 7 standalone Python scripts (the agents) 
 *   A `requirements.txt` file containing `thenvoi-sdk`, `google-generativeai`, `groq`, and `pydantic`.
 *   A start script (e.g., `start_agents.sh` or a `Procfile`) to launch all 7 Python agents simultaneously in the background.
 
-### Deployment Steps (Railway)
-1.  **Create Project:** Go to Railway.app and click "New Project" -> "Deploy from GitHub repo".
+### Deployment Steps (Simulate Mode - Recommended for Hackathon)
+For the most reliable hackathon demo, we deploy the backend in `simulate` mode as a Web Service. This runs the agents in-process and avoids live mesh syncing issues.
+
+1.  **Create Project:** Go to Render.com and click "New +" -> "Web Service".
 2.  **Select Repository:** Choose your Threatenx backend repository.
-3.  **Environment Variables:** Navigate to the "Variables" tab in Railway and add the secrets from your `.env` file:
+3.  **Configure Commands:**
+    *   **Build Command:** `pip install -r requirements.txt`
+    *   **Start Command:** `python scripts/dashboard_bridge.py`
+    *(Render will automatically bind to the dynamic `PORT` environment variable).*
+4.  **Environment Variables:** Add the following secrets:
+    *   `THREATENX_BRIDGE_MODE` = `simulate`
     *   `GEMINI_API_KEY`
     *   `GROQ_API_KEY`
-    *   *Note:* The individual `ACP_AGENT_ID` and `ACP_API_KEY` credentials for the 7 agents should either be committed in `agent_config.yaml` (if safe/mock) or added as environment variables.
-4.  **Custom Start Command:** By default, Railway looks for a web server. We need to tell it to run our background workers. Go to Settings -> Deploy -> Custom Start Command and enter:
+5.  **Deploy:** Render will build the Python environment and launch the websocket server.
+6.  **UptimeRobot (Crucial):** Render's free tier sleeps after 15 minutes of inactivity. To prevent cold-start delays during your demo, create a free account at UptimeRobot and set an HTTP ping to your Render `/health` endpoint (e.g., `https://threatenx-backend.onrender.com/health`) every 5 minutes.
+
+### Deployment Steps (Live Mesh Mode - Optional)
+To run the true, multi-container Band.ai mesh:
+
+1.  Create a "Background Worker" in Render (instead of a Web Service).
+2.  Set the start command to:
     ```bash
     bash scripts/start_agents.sh
     ```
-    *(This bash script will simply contain `python agents/log_analyzer.py & python agents/incident_commander.py & wait` to keep all agents alive in one container).*
-5.  **Deploy:** Railway will build the Python environment and spin up the container. The agents will immediately connect to the Band.ai cloud and wait for webhooks.
+3.  Add the `BAND_API_KEY` to the environment variables. The 7 agents will connect to the cloud mesh and listen for live events.
 
 ---
 

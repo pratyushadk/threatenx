@@ -47,7 +47,7 @@ Rather than relying on a single monolithic AI, Threatenx coordinates a squad of 
 - **Python SDK:** Connects custom LLM/tool agent pipelines using the `thenvoi-sdk-python` library. We use a **Composition Architecture** (via `SimpleAdapter`) rather than heavy frameworks.
 - **LLM Models:** We use a "Mix and Match" strategy. **Google Gemini (1.5 Flash)** for rapid structured output (Worker agents) and **Llama 3 (via Groq)** for high-level reasoning (Commander agent).
 - **Reference Web Dashboard:** Built using **Next.js (React)** with TailwindCSS, deployed to **Vercel**, streaming real-time room communication via WebSockets.
-- **Agent Hosting:** Designed to run continuously in the background on platforms like **Railway** or **Render** for rapid MVP deployment.
+- **Agent Hosting:** Designed to run continuously on platforms like **Render**. For hackathons, deploy the bridge in `simulate` mode as a Render Web Service. For true multi-container production, deploy the agents as a Render Background Worker.
 
 ---
 
