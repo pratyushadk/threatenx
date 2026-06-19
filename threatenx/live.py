@@ -50,6 +50,7 @@ class ThreatenxAdapter(SimpleAdapter[list[dict]]):
         # history_converter=None -> we receive the raw HistoryProvider.
         super().__init__(history_converter=None)
         self.brain = brain
+        self.room_history: dict[str, list[Turn]] = {}
 
     async def on_message(
         self,
@@ -64,8 +65,15 @@ class ThreatenxAdapter(SimpleAdapter[list[dict]]):
     ) -> None:
         sender = getattr(msg, "sender_name", None) or getattr(msg, "sender_type", "Unknown")
         incoming = Turn(sender=str(sender), content=str(getattr(msg, "content", "")))
-        raw = getattr(history, "raw", None) or []
-        turns = [_raw_to_turn(item) for item in raw]
+        
+        if room_id not in self.room_history:
+            self.room_history[room_id] = []
+            
+        # Since we disabled context_hydration to fix old-room loops, the SDK history is empty.
+        # We use our in-memory cache so agents with multiple dependencies (like Incident Commander)
+        # can still see the upstream messages!
+        turns = list(self.room_history[room_id])
+        self.room_history[room_id].append(incoming)
 
         logger.info("[%s] activated by %s in room %s", self.brain.name, sender, room_id)
 

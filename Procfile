@@ -1,2 +1,3 @@
-# Railway / Render worker process: run all 7 live Band agents in one container.
+# Railway / Render processes
+web: python scripts/dashboard_bridge.py
 worker: bash scripts/start_agents.sh

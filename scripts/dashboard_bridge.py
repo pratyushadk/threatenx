@@ -51,7 +51,7 @@ logging.basicConfig(
 logger = logging.getLogger("threatenx.bridge")
 
 MODE = os.getenv("THREATENX_BRIDGE_MODE", "simulate").lower()
-PORT = int(os.getenv("THREATENX_BRIDGE_PORT", "8787"))
+PORT = int(os.getenv("PORT", os.getenv("THREATENX_BRIDGE_PORT", "8787")))
 POLL_SECONDS = float(os.getenv("THREATENX_POLL_SECONDS", "1.5"))
 PACE_SECONDS = float(os.getenv("THREATENX_PACE_SECONDS", "0.7"))
 
