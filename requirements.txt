@@ -11,3 +11,6 @@ groq>=0.11.0                 # Llama 3 (70B) — Incident Commander reasoning
 pydantic>=2.0
 python-dotenv>=1.0
 pyyaml>=6.0
+
+# Dashboard bridge (live Band room -> dashboard WebSocket stream)
+aiohttp>=3.10

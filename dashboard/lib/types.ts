@@ -7,6 +7,7 @@ export type RiskLevel = "low" | "medium" | "high";
 
 export interface FeedEntry {
   seq: number;
+  id?: string; // present on live (bridge) entries; used for dedupe/keys
   clock: string;
   from_agent: string;
   handle: string;

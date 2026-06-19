@@ -70,8 +70,17 @@ class ThreatenxAdapter(SimpleAdapter[list[dict]]):
         logger.info("[%s] activated by %s in room %s", self.brain.name, sender, room_id)
 
         async def send(content, mentions, *, message_type, payload, is_dossier=False):
-            # The public, room-visible message (must include >=1 @mention).
-            await tools.send_message(content, mentions=list(mentions))
+            # The public, room-visible message (must include >=1 @mention). If a
+            # target isn't a room participant (e.g. the human "Security Officer"
+            # who watches via the dashboard), fall back to a self-mention so the
+            # message still posts — agents don't receive their own messages, so
+            # this never re-triggers anyone.
+            try:
+                await tools.send_message(content, mentions=list(mentions))
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[%s] mention %s unresolved (%s); self-mentioning",
+                               self.brain.name, mentions, exc)
+                await tools.send_message(content, mentions=[self.brain.name])
             # Structured payload as an event for the dashboard (best-effort).
             try:
                 await tools.send_event(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeedEntry, Incident } from "@/lib/types";
 
 const AGENT_COLOR: Record<string, string> = {
@@ -15,20 +15,34 @@ const AGENT_COLOR: Record<string, string> = {
   officer: "var(--accent)",
 };
 
-type Tab = "timeline" | "customer" | "press" | "compliance" | "raw";
+const BRIDGE_WS =
+  process.env.NEXT_PUBLIC_BRIDGE_URL || "ws://localhost:8787/ws";
+
+type Tab = "customer" | "press" | "compliance" | "raw";
+type LiveStatus = "connecting" | "live" | "offline";
 
 export default function Home() {
   const [incident, setIncident] = useState<Incident | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Static replay (fallback) reveal counter
   const [revealed, setRevealed] = useState(0);
+  // Live feed streamed from the bridge WebSocket
+  const [liveFeed, setLiveFeed] = useState<FeedEntry[]>([]);
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>("connecting");
+  const [bridgeMode, setBridgeMode] = useState<string | null>(null);
+
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [approved, setApproved] = useState(false);
   const [tab, setTab] = useState<Tab>("customer");
   const [manual, setManual] = useState<FeedEntry[]>([]);
   const [draft, setDraft] = useState("");
   const feedEndRef = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<WebSocket | null>(null);
 
-  // Load the incident artifact produced by the agent backend.
+  const live = liveStatus === "live";
+
+  // Always load the static artifact (structured dossier/actions are deterministic).
   useEffect(() => {
     fetch("/incident.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -39,23 +53,67 @@ export default function Home() {
       .catch((e) => setError(String(e)));
   }, []);
 
-  // Animate the collaboration feed to mirror real-time Band streaming.
+  // Connect to the bridge WebSocket for the live mesh feed.
   useEffect(() => {
-    if (!incident) return;
+    let cancelled = false;
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(BRIDGE_WS);
+    } catch {
+      setLiveStatus("offline");
+      return;
+    }
+    wsRef.current = ws;
+    ws.onopen = () => !cancelled && setLiveStatus("live");
+    ws.onerror = () => !cancelled && setLiveStatus((s) => (s === "live" ? s : "offline"));
+    ws.onclose = () => !cancelled && setLiveStatus((s) => (s === "live" ? "offline" : s));
+    ws.onmessage = (ev) => {
+      if (cancelled) return;
+      let m: { type: string; feed?: FeedEntry[]; entry?: FeedEntry; mode?: string };
+      try {
+        m = JSON.parse(ev.data);
+      } catch {
+        return;
+      }
+      if (m.type === "snapshot") {
+        setBridgeMode(m.mode ?? null);
+        setLiveFeed(m.feed ?? []);
+        setLiveStatus("live");
+      } else if (m.type === "message" && m.entry) {
+        setLiveFeed((prev) =>
+          prev.some((e) => e.id === m.entry!.id) ? prev : [...prev, m.entry!]
+        );
+      }
+    };
+    return () => {
+      cancelled = true;
+      ws.close();
+    };
+  }, []);
+
+  // Animate the static feed only when the live bridge is unavailable.
+  useEffect(() => {
+    if (!incident || live) return;
     if (revealed >= incident.feed.length) return;
     const t = setTimeout(() => setRevealed((n) => n + 1), revealed === 0 ? 400 : 1100);
     return () => clearTimeout(t);
-  }, [incident, revealed]);
+  }, [incident, revealed, live]);
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [revealed, manual]);
+  }, [revealed, liveFeed, manual]);
 
-  const visibleFeed = useMemo(
+  const staticFeed = useMemo(
     () => (incident ? incident.feed.slice(0, revealed) : []),
     [incident, revealed]
   );
-  const streaming = incident ? revealed < incident.feed.length : false;
+
+  const baseFeed = live ? liveFeed : staticFeed;
+  const streaming = live
+    ? true
+    : incident
+    ? revealed < incident.feed.length
+    : false;
 
   async function approve() {
     if (!incident) return;
@@ -67,30 +125,30 @@ export default function Home() {
         body: JSON.stringify({ incident_id: incident.incident_id, action_ids: ids }),
       });
     } catch {
-      /* best-effort; demo still proceeds */
+      /* best-effort */
     }
     setApproved(true);
   }
 
-  function sendManual() {
-    if (!draft.trim() || !incident) return;
-    setManual((m) => [
-      ...m,
-      {
-        seq: 1000 + m.length,
-        clock: "live",
-        from_agent: "Security Officer",
-        handle: "officer",
-        llm: null,
-        content: draft.trim(),
-        mentions: [],
-        message_type: "query",
-        is_dossier: false,
-        payload: null,
-      },
-    ]);
+  const sendManual = useCallback(() => {
+    const text = draft.trim();
+    if (!text) return;
+    const ws = wsRef.current;
+    if (live && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "message", content: text }));
+    } else {
+      setManual((m) => [
+        ...m,
+        {
+          seq: 1000 + m.length, id: `local-${m.length}`, clock: "live",
+          from_agent: "Security Officer", handle: "officer", llm: null,
+          content: text, mentions: [], message_type: "query",
+          is_dossier: false, payload: null,
+        },
+      ]);
+    }
     setDraft("");
-  }
+  }, [draft, live]);
 
   if (error)
     return (
@@ -101,12 +159,10 @@ export default function Home() {
     );
   if (!incident) return <div className="empty">Loading incident…</div>;
 
-  const dossier = incident.dossier as Incident["dossier"] & {
-    compliance_flags?: Incident["compliance_flags"];
-  };
   const cf = incident.compliance_flags;
   const comms = incident.communications;
-  const allFeed = [...visibleFeed, ...manual];
+  // In live mode, show streamed messages + local manual; in fallback, static + manual.
+  const allFeed = live ? [...liveFeed, ...manual] : [...staticFeed, ...manual];
 
   return (
     <>
@@ -118,8 +174,8 @@ export default function Home() {
           <span className="tagline">Detect. Decide. Defend.</span>
         </div>
         <div className="meta">
+          <ConnBadge status={liveStatus} mode={bridgeMode} />
           <span>User: <b>admin</b></span>
-          <span>Mesh: <b>Band.ai</b></span>
           <span>{new Date(incident.generated_at).toUTCString().slice(17, 25)} UTC</span>
         </div>
       </header>
@@ -173,12 +229,21 @@ export default function Home() {
 
           {/* Live Band collaboration feed */}
           <div className="panel" style={{ flex: 1 }}>
-            <h2>Band Real-Time Collaboration Feed {streaming && "· live"}</h2>
+            <h2>
+              Band Real-Time Collaboration Feed{" "}
+              {live ? "· streaming from Band mesh" : streaming ? "· replay" : ""}
+            </h2>
             <div className="feed">
+              {allFeed.length === 0 && live && (
+                <div className="typing">
+                  waiting for agents to join the room
+                  <span className="dot">.</span><span className="dot">.</span><span className="dot">.</span>
+                </div>
+              )}
               {allFeed.map((m) => (
-                <Message key={`${m.handle}-${m.seq}`} m={m} />
+                <Message key={`${m.handle}-${m.id ?? m.seq}`} m={m} />
               ))}
-              {streaming && (
+              {streaming && allFeed.length > 0 && (
                 <div className="typing">
                   agents collaborating<span className="dot">.</span>
                   <span className="dot">.</span><span className="dot">.</span>
@@ -194,7 +259,7 @@ export default function Home() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendManual()}
-              placeholder="Message the room  (e.g. @LogAnalysisAgent any other accounts touched by this IP?)"
+              placeholder="Message the room  (e.g. @Log Analysis Agent any other accounts touched by this IP?)"
             />
             <button onClick={sendManual}>Send</button>
           </div>
@@ -245,10 +310,10 @@ export default function Home() {
           <div className="panel">
             <h2>Dossier &amp; Artifact Viewer</h2>
             <div className="tabs">
-              <Tab id="customer" tab={tab} set={setTab}>Customer Email</Tab>
-              <Tab id="press" tab={tab} set={setTab}>Press Release</Tab>
-              <Tab id="compliance" tab={tab} set={setTab}>Compliance</Tab>
-              <Tab id="raw" tab={tab} set={setTab}>Raw Dossier</Tab>
+              <TabBtn id="customer" tab={tab} set={setTab}>Customer Email</TabBtn>
+              <TabBtn id="press" tab={tab} set={setTab}>Press Release</TabBtn>
+              <TabBtn id="compliance" tab={tab} set={setTab}>Compliance</TabBtn>
+              <TabBtn id="raw" tab={tab} set={setTab}>Raw Dossier</TabBtn>
             </div>
             {tab === "customer" && <div className="doc">{comms.customer_alert_draft}</div>}
             {tab === "press" && <div className="doc">{comms.press_release_draft}</div>}
@@ -268,6 +333,18 @@ export default function Home() {
       </div>
     </>
   );
+}
+
+function ConnBadge({ status, mode }: { status: LiveStatus; mode: string | null }) {
+  const label =
+    status === "live"
+      ? mode === "replay"
+        ? "REPLAY (bridge)"
+        : "LIVE · Band mesh"
+      : status === "connecting"
+      ? "connecting…"
+      : "offline (static)";
+  return <span className={`conn ${status}`}>● {label}</span>;
 }
 
 function Message({ m }: { m: FeedEntry }) {
@@ -293,7 +370,7 @@ function Message({ m }: { m: FeedEntry }) {
   );
 }
 
-function Tab({
+function TabBtn({
   id, tab, set, children,
 }: { id: Tab; tab: Tab; set: (t: Tab) => void; children: React.ReactNode }) {
   return (

@@ -128,22 +128,59 @@ logic to live mode — seeding the Romanian geo-anomaly and printing the live
 collaboration feed. It writes the full incident to `data/incident.json` and
 `dashboard/public/incident.json` for the dashboard to render.)*
 
-### Going Live on the Band Mesh
-```bash
-python scripts/verify_setup.py          # confirm all 7 agents connect to Band
-bash   scripts/start_agents.sh          # run the 7 live agent workers
-python scripts/trigger_incident.py      # SOC/EDR webhook: create room + bootstrap
+### Watch the LIVE multi-agent cascade in the dashboard
+
+The dashboard streams the real Band room over a WebSocket **bridge**
+(`scripts/dashboard_bridge.py`). The browser talks to the bridge; the bridge
+holds the Band keys and mirrors the live room — keys never reach the browser.
+
+```
+ Browser ⇄ (WebSocket) ⇄ dashboard_bridge.py ⇄ (Band SDK/REST) ⇄ Band.ai mesh
 ```
 
-### The Dashboard (Next.js)
+Use **three terminals** (all from the repo root, venv activated):
+
 ```bash
-cd dashboard
-npm install
-npm run dev        # http://localhost:3000  (reads public/incident.json)
+# 0. one-time: confirm all 7 agents authenticate to Band
+python scripts/verify_setup.py
+
+# Terminal 1 — start the 7 live agent workers (they connect + wait for @mentions)
+bash scripts/start_agents.sh
+
+# Terminal 2 — start the bridge in LIVE mode. On startup it creates the incident
+# room, invites the agents, posts the bootstrap detection, then polls the live
+# room and streams every message to the dashboard. (Wait ~5s after Terminal 1.)
+THREATENX_BRIDGE_MODE=live  python scripts/dashboard_bridge.py
+
+# Terminal 3 — start the dashboard
+cd dashboard && npm install && npm run dev    # http://localhost:3000
 ```
-The dashboard renders the system timeline, the animated Band collaboration feed,
-the dossier/communications viewer, and the **Action Center** where the Human
-Security Officer approves staged containment (POSTs to `/api/approve`).
+
+Open **http://localhost:3000** — the header shows **● LIVE · Band mesh** and the
+collaboration feed fills in as the agents talk over the real mesh. The system
+timeline, dossier/communications viewer, and the HITL **Action Center**
+(approve → POSTs `/api/approve`) update alongside. Type in the message box to
+post into the live room as the operator.
+
+> One-shot alternative (no dashboard streaming): `python scripts/trigger_incident.py`
+> just creates the room and bootstraps the cascade; watch it in the Band web app.
+
+### Test the live UI path without the mesh (replay mode)
+
+The bridge's **replay** mode re-streams `data/incident.json` over the exact same
+WebSocket, so you can demo/develop the real-time UI with zero network:
+
+```bash
+python scripts/simulate_incident.py                 # produce data/incident.json
+python scripts/dashboard_bridge.py                  # replay is the default mode
+cd dashboard && npm run dev                          # badge shows "REPLAY (bridge)"
+```
+
+If the bridge isn't running at all, the dashboard still works: it falls back to
+animating the static `public/incident.json` (badge: "offline (static)").
+
+> The dashboard points at `ws://localhost:8787/ws` by default. Override with
+> `NEXT_PUBLIC_BRIDGE_URL` (e.g. for a deployed bridge).
 
 ### LLM "Mix and Match" notes
 - The **Incident Commander** reasons with **Llama 3 (70B) via Groq**.
