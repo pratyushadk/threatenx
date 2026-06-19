@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 import warnings
 
 from .config import GEMINI_MODEL, GROQ_MODEL, LLM_GEMINI, LLM_GROQ, AgentProfile
@@ -55,7 +56,16 @@ def _gemini_complete(system: str, user: str) -> str:
     except LLMUnavailable:
         raise
     except Exception as exc:  # noqa: BLE001 - any failure -> fallback
+        exc_str = str(exc)
+        # On 429, extract the retry delay and sleep before giving up.
+        if "429" in exc_str or "quota" in exc_str.lower():
+            import re
+            match = re.search(r"retry.*?(\d+)\s*s", exc_str, re.IGNORECASE)
+            delay = min(int(match.group(1)) if match else 15, 30)
+            logger.warning("Gemini 429 — sleeping %ds before fallback", delay)
+            time.sleep(delay)
         raise LLMUnavailable(f"Gemini call failed: {exc}") from exc
+
 
 
 def _groq_complete(system: str, user: str) -> str:

@@ -8,9 +8,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-# Prefer the project venv's python if present, else system python.
-PY="python"
-if [ -x "venv/bin/python" ]; then PY="venv/bin/python"; fi
+# Prefer the project venv's python if present, else fall back to py launcher.
+PY="py"
+if   [ -f "venv/Scripts/python.exe" ]; then PY="venv/Scripts/python.exe"
+elif [ -x "venv/bin/python" ];         then PY="venv/bin/python"
+fi
 
 echo "[start_agents] launching 7 Threatenx agents..."
 $PY agents/threat_detection_agent.py &
