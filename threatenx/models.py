@@ -45,6 +45,8 @@ class ThreatType(str, Enum):
     RANSOMWARE = "ransomware"
     DATA_EXFILTRATION = "data_exfiltration"
     GEOGRAPHIC_ANOMALY = "geographic_anomaly"
+    CRYPTOJACKING = "cryptojacking"
+    LATERAL_MOVEMENT = "lateral_movement"
 
 
 class MessageType(str, Enum):
@@ -59,6 +61,9 @@ class ActionType(str, Enum):
     LOCK_USER = "lock_user"
     ISOLATE_HOST = "isolate_host"
     PASSWORD_RESET = "password_reset"
+    REVOKE_KEY = "revoke_key"                 # revoke a leaked cloud/IAM credential
+    TERMINATE_INSTANCES = "terminate_instances"  # tear down rogue cloud compute
+    QUARANTINE_FILE = "quarantine_file"       # isolate a malicious binary/file
 
 
 class RiskLevel(str, Enum):

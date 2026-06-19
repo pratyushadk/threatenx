@@ -159,3 +159,60 @@ html, body {
 .banner.ok { background:#0f2a1e; color: var(--ok); border: 1px solid #1f5240; }
 .deadline { color: var(--crit); font-weight: 700; }
 .empty { color: var(--text-faint); padding: 30px; text-align: center; }
+
+/* ── Scenario selector (sidebar) ───────────────────────────── */
+.scn-card { padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg-panel); cursor: pointer; margin-bottom: 10px; transition: all .15s;
+  position: relative; overflow: hidden; }
+.scn-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--accent); opacity: 0; transition: opacity .15s; }
+.scn-card:hover { border-color: #2f3c52; transform: translateX(2px); }
+.scn-card.active { border-color: var(--accent-dim); background: var(--bg-panel-2); }
+.scn-card.active::before { opacity: 1; }
+.scn-card .cat { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--text-faint); margin-bottom: 4px; }
+.scn-card .nm { font-size: 13px; color: var(--text); font-weight: 600; line-height: 1.3; }
+.scn-card .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.scn-card .status { font-size: 9px; color: var(--text-faint); margin-left: auto; }
+.scn-card .status.done { color: var(--ok); }
+
+/* ── Pre-incident context panel ────────────────────────────── */
+.context { padding: 22px; overflow-y: auto; }
+.context .lead { font-size: 13px; color: var(--text-dim); line-height: 1.7; max-width: 760px; margin-bottom: 20px; }
+.context h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-faint);
+  margin: 18px 0 10px; }
+.facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.fact { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.fact .l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-faint); }
+.fact .v { font-size: 13px; color: var(--text); margin-top: 3px; word-break: break-word; }
+.json-block { background: #0c1118; border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+  font-size: 12px; color: #aeb9c9; white-space: pre; overflow-x: auto; line-height: 1.5; }
+.json-block .k { color: #7dd3fc; } .json-block .s { color: #86efac; } .json-block .n { color: #fbbf24; }
+
+.trigger-bar { display: flex; align-items: center; gap: 14px; margin: 24px 0 8px; flex-wrap: wrap; }
+.btn-trigger { padding: 14px 26px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px;
+  letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; font-family: inherit;
+  background: linear-gradient(90deg, #1d9bd1, #38bdf8); color: #04141f;
+  box-shadow: 0 6px 24px rgba(56,189,248,0.28); transition: filter .15s, transform .1s; }
+.btn-trigger:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-trigger:disabled { background: var(--bg-panel-2); color: var(--text-faint); box-shadow: none; cursor: default; }
+.trigger-hint { font-size: 11px; color: var(--text-faint); }
+
+/* ── Agent avatars ─────────────────────────────────────────── */
+.avatar { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+  font-size: 10px; font-weight: 800; color: #06121c; flex-shrink: 0; letter-spacing: 0.3px; }
+.msg .head { align-items: center; }
+
+/* ── Premium containment checklist ─────────────────────────── */
+.action { transition: border-color .15s, background .15s; }
+.action:hover { border-color: #2f3c52; }
+.action .actype { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.action .ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+  font-size: 12px; background: var(--bg-panel-2); border: 1px solid var(--border); }
+.placeholder { color: var(--text-faint); font-size: 12px; padding: 16px; text-align: center;
+  border: 1px dashed var(--border); border-radius: 8px; }
+.summary-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.stat { flex: 1; min-width: 90px; background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 11px; }
+.stat .l { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-faint); }
+.stat .v { font-size: 14px; font-weight: 700; margin-top: 2px; }

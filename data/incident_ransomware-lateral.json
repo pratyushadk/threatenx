@@ -1,0 +1,493 @@
+{
+  "incident_id": "incident-2026-06-17-rw",
+  "scenario_id": "ransomware-lateral",
+  "name": "Ransomware Lateral Movement",
+  "room_title": "#incident-2026-06-17-rw",
+  "severity": "critical",
+  "generated_at": "2026-06-19T04:50:31.005254+00:00",
+  "context": [
+    {
+      "label": "Compromised user",
+      "value": "mwilson@company.com (Marketing)"
+    },
+    {
+      "label": "Patient zero",
+      "value": "LT-MKT-214 (laptop)"
+    },
+    {
+      "label": "Dropper",
+      "value": "Q3_Invoice.pdf.exe"
+    },
+    {
+      "label": "Lateral target",
+      "value": "FS-HR-01 (HR file share)"
+    },
+    {
+      "label": "Encrypted",
+      "value": "~38,000 files (.forge)"
+    },
+    {
+      "label": "At risk",
+      "value": "SSNs/salaries \u00b7 ~12,000 employees"
+    }
+  ],
+  "seed_event": {
+    "timestamp": "2026-06-17T14:02:00Z",
+    "log_id": "log-edr-44120",
+    "source_ip": "10.20.4.214",
+    "destination_ip": "10.20.9.10",
+    "event_type": "file_access",
+    "severity": "high",
+    "user_id": "mwilson@company.com",
+    "location": "HQ-Marketing-Floor3",
+    "status": "success",
+    "metadata": {
+      "process": "Q3_Invoice.pdf.exe",
+      "files_encrypted_per_min": 1450,
+      "encrypted_extension": ".forge",
+      "ransom_note": "README_RESTORE.txt"
+    }
+  },
+  "feed": [
+    {
+      "seq": 0,
+      "clock": "T+00:00",
+      "from_agent": "EDR Telemetry",
+      "handle": "system",
+      "llm": null,
+      "content": "EDR ALERT log-edr-44120: rapid file encryption on LT-MKT-214 (~1,450 files/min, .forge) after mwilson@company.com executed Q3_Invoice.pdf.exe at 14:02 UTC. Ransom note README_RESTORE.txt dropped.\nRaw event:\n{\n  \"timestamp\": \"2026-06-17T14:02:00Z\",\n  \"log_id\": \"log-edr-44120\",\n  \"source_ip\": \"10.20.4.214\",\n  \"destination_ip\": \"10.20.9.10\",\n  \"event_type\": \"file_access\",\n  \"severity\": \"high\",\n  \"user_id\": \"mwilson@company.com\",\n  \"location\": \"HQ-Marketing-Floor3\",\n  \"status\": \"success\",\n  \"metadata\": {\n    \"process\": \"Q3_Invoice.pdf.exe\",\n    \"files_encrypted_per_min\": 1450,\n    \"encrypted_extension\": \".forge\",\n    \"ransom_note\": \"README_RESTORE.txt\"\n  }\n}",
+      "mentions": [
+        "Threat Detection Agent"
+      ],
+      "message_type": "alert",
+      "is_dossier": false,
+      "payload": null
+    },
+    {
+      "seq": 1,
+      "clock": "T+00:10",
+      "from_agent": "Threat Detection Agent",
+      "handle": "threat-detection-agent",
+      "llm": "gemini",
+      "content": "A geographic login anomaly has been detected for mwilson@company",
+      "mentions": [
+        "Log Analysis Agent",
+        "Risk Assessment Agent"
+      ],
+      "message_type": "alert",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "Threat Detection Agent",
+        "to_agent": "Log Analysis Agent, Risk Assessment Agent",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "alert",
+        "content": {
+          "detection_id": "det-2026-617-rw",
+          "linked_logs": [
+            "log-edr-44120"
+          ],
+          "threat_type": "ransomware",
+          "confidence_score": 0.93,
+          "severity": "high",
+          "agent": "ThreatDetectionAgent",
+          "summary": "Rapid mass file-encryption on LT-MKT-214 (mwilson@company.com) following execution of Q3_Invoice.pdf.exe."
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "clock": "T+00:30",
+      "from_agent": "Log Analysis Agent",
+      "handle": "log-analysis-agent",
+      "llm": "gemini",
+      "content": "Log analysis confirms the compromised mwilson@company.com session accessed",
+      "mentions": [
+        "Malware Analysis Agent"
+      ],
+      "message_type": "finding",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "Log Analysis Agent",
+        "to_agent": "Malware Analysis Agent",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "finding",
+        "content": {
+          "patient_zero": "LT-MKT-214",
+          "compromised_user": "mwilson@company.com",
+          "lateral_target": "FS-HR-01 (HR file share)",
+          "protocol": "SMB / 445",
+          "files_encrypted": 38000,
+          "ransom_note": "README_RESTORE.txt",
+          "dropper": "Q3_Invoice.pdf.exe",
+          "spread_method": "credential reuse + SMB share enumeration"
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "clock": "T+01:00",
+      "from_agent": "Malware Analysis Agent",
+      "handle": "malware-analysis-agent",
+      "llm": "gemini",
+      "content": "Malware analysis classifies Q3_Invoice.pdf.exe as",
+      "mentions": [
+        "Risk Assessment Agent"
+      ],
+      "message_type": "finding",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "Malware Analysis Agent",
+        "to_agent": "Risk Assessment Agent",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "finding",
+        "content": {
+          "file_name": "Q3_Invoice.pdf.exe",
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          "classification": "BlackForge ransomware (LockBit family)",
+          "confidence": 0.96,
+          "behaviors": [
+            "AES-256 file encryption (.forge extension)",
+            "Deletes Volume Shadow Copies (vssadmin)",
+            "Disables Windows Defender real-time protection",
+            "Spreads laterally over SMB",
+            "Drops ransom note README_RESTORE.txt"
+          ],
+          "c2_indicators": [
+            "91.219.236.18"
+          ]
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "clock": "T+01:30",
+      "from_agent": "Risk Assessment Agent",
+      "handle": "risk-assessment-agent",
+      "llm": "gemini",
+      "content": "This incident is rated Critical due to active encryption of the Tier-1 HR",
+      "mentions": [
+        "Compliance Agent",
+        "PR Agent"
+      ],
+      "message_type": "alert",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "Risk Assessment Agent",
+        "to_agent": "Compliance Agent, PR Agent",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "alert",
+        "content": {
+          "severity": "critical",
+          "risk_score": 9.4,
+          "compromised_asset": "FS-HR-01",
+          "asset_classification": "HR File Share (Tier-1)",
+          "data_exposed": [
+            "Employee SSNs",
+            "Salaries",
+            "Performance reviews"
+          ],
+          "affected_records": 12000,
+          "regulatory_scope": [
+            "GDPR",
+            "CCPA"
+          ],
+          "business_impact": "Active encryption of the HR file share: operational outage plus exposure of PII for ~12,000 employees."
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "clock": "T+02:00",
+      "from_agent": "Compliance Agent",
+      "handle": "compliance-agent",
+      "llm": "gemini",
+      "content": "This is a confirmed personal-data breach, falling under GDPR Article 33",
+      "mentions": [
+        "Incident Commander"
+      ],
+      "message_type": "recommendation",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "Compliance Agent",
+        "to_agent": "Incident Commander",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "recommendation",
+        "content": {
+          "regulation": "GDPR / CCPA",
+          "breach_confirmed": true,
+          "reporting_deadline_hours": 72,
+          "notification_targets": [
+            "Lead Supervisory Authority (DPA)",
+            "Affected employees"
+          ],
+          "document": "Ransomware_Breach_Report_2026.pdf"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "clock": "T+02:30",
+      "from_agent": "PR Agent",
+      "handle": "pr-agent",
+      "llm": "gemini",
+      "content": "Drafts for customer alerts, internal staff memos, and public press",
+      "mentions": [
+        "Incident Commander"
+      ],
+      "message_type": "recommendation",
+      "is_dossier": false,
+      "payload": {
+        "from_agent": "PR Agent",
+        "to_agent": "Incident Commander",
+        "incident_id": "incident-2026-06-17-rw",
+        "message_type": "recommendation",
+        "content": {
+          "internal_memo_draft": "URGENT \u2014 ALL STAFF: Disconnect your laptop from the network NOW (unplug Ethernet, disable Wi-Fi). Do not shut down. Await IT.",
+          "customer_alert_draft": "We are managing an internal security incident. Customer-facing services are unaffected; we will share updates as needed.",
+          "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our incident-response process.",
+          "recommended_tone": "urgent, directive, calm"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "clock": "T+03:00",
+      "from_agent": "Incident Commander",
+      "handle": "incident-commander",
+      "llm": "groq",
+      "content": "Incident confirmed as critical with active encryption of Tier-1 HR data, classified as a personal-data breach under GDPR Article 33. The kill chain involves the execution of Q3_Invoice.pdf.exe by mwilson@company.com, followed by rapid file encryption and lateral spread via SMB to the HR share. A full dossier with a staged containment playbook, including IP block, account lockout, host isolation, and credential reset, is being submitted to the Human Security Officer for approval.",
+      "mentions": [
+        "Security Officer"
+      ],
+      "message_type": "recommendation",
+      "is_dossier": true,
+      "payload": {
+        "incident_id": "incident-2026-06-17-rw",
+        "severity": "critical",
+        "timeline": [
+          {
+            "time": "14:02:00",
+            "event": "Mass file encryption detected on LT-MKT-214",
+            "source": "Threat Detection Agent"
+          },
+          {
+            "time": "14:02:40",
+            "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+            "source": "Log Analysis Agent"
+          },
+          {
+            "time": "14:03:10",
+            "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+            "source": "Malware Analysis Agent"
+          },
+          {
+            "time": "14:03:40",
+            "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+            "source": "Risk Assessment Agent"
+          },
+          {
+            "time": "14:04:10",
+            "event": "GDPR/CCPA 72-hour notification clock started",
+            "source": "Compliance Agent"
+          },
+          {
+            "time": "14:04:40",
+            "event": "Internal 'disconnect laptops' directive drafted",
+            "source": "PR Agent"
+          }
+        ],
+        "compliance_flags": {
+          "regulation_active": [
+            "GDPR",
+            "CCPA"
+          ],
+          "reporting_deadline_hours": 72
+        },
+        "communications": {
+          "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
+          "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+        },
+        "proposed_actions": [
+          {
+            "action_id": "act-01",
+            "action_type": "isolate_host",
+            "target": "LT-MKT-214",
+            "description": "Quarantine patient-zero laptop from the network immediately.",
+            "risk_level": "low"
+          },
+          {
+            "action_id": "act-02",
+            "action_type": "isolate_host",
+            "target": "FS-HR-01",
+            "description": "Halt SMB on the HR file share to stop the encryption spread.",
+            "risk_level": "high"
+          },
+          {
+            "action_id": "act-03",
+            "action_type": "lock_user",
+            "target": "mwilson@company.com",
+            "description": "Disable the compromised marketing account and sessions.",
+            "risk_level": "medium"
+          },
+          {
+            "action_id": "act-04",
+            "action_type": "block_ip",
+            "target": "91.219.236.18",
+            "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+            "risk_level": "low"
+          }
+        ]
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "time": "14:02:00",
+      "event": "Mass file encryption detected on LT-MKT-214",
+      "source": "Threat Detection Agent"
+    },
+    {
+      "time": "14:02:40",
+      "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+      "source": "Log Analysis Agent"
+    },
+    {
+      "time": "14:03:10",
+      "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+      "source": "Malware Analysis Agent"
+    },
+    {
+      "time": "14:03:40",
+      "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+      "source": "Risk Assessment Agent"
+    },
+    {
+      "time": "14:04:10",
+      "event": "GDPR/CCPA 72-hour notification clock started",
+      "source": "Compliance Agent"
+    },
+    {
+      "time": "14:04:40",
+      "event": "Internal 'disconnect laptops' directive drafted",
+      "source": "PR Agent"
+    }
+  ],
+  "compliance_flags": {
+    "regulation_active": [
+      "GDPR",
+      "CCPA"
+    ],
+    "reporting_deadline_hours": 72
+  },
+  "communications": {
+    "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
+    "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+  },
+  "proposed_actions": [
+    {
+      "action_id": "act-01",
+      "action_type": "isolate_host",
+      "target": "LT-MKT-214",
+      "description": "Quarantine patient-zero laptop from the network immediately.",
+      "risk_level": "low"
+    },
+    {
+      "action_id": "act-02",
+      "action_type": "isolate_host",
+      "target": "FS-HR-01",
+      "description": "Halt SMB on the HR file share to stop the encryption spread.",
+      "risk_level": "high"
+    },
+    {
+      "action_id": "act-03",
+      "action_type": "lock_user",
+      "target": "mwilson@company.com",
+      "description": "Disable the compromised marketing account and sessions.",
+      "risk_level": "medium"
+    },
+    {
+      "action_id": "act-04",
+      "action_type": "block_ip",
+      "target": "91.219.236.18",
+      "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+      "risk_level": "low"
+    }
+  ],
+  "dossier": {
+    "incident_id": "incident-2026-06-17-rw",
+    "severity": "critical",
+    "timeline": [
+      {
+        "time": "14:02:00",
+        "event": "Mass file encryption detected on LT-MKT-214",
+        "source": "Threat Detection Agent"
+      },
+      {
+        "time": "14:02:40",
+        "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+        "source": "Log Analysis Agent"
+      },
+      {
+        "time": "14:03:10",
+        "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+        "source": "Malware Analysis Agent"
+      },
+      {
+        "time": "14:03:40",
+        "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+        "source": "Risk Assessment Agent"
+      },
+      {
+        "time": "14:04:10",
+        "event": "GDPR/CCPA 72-hour notification clock started",
+        "source": "Compliance Agent"
+      },
+      {
+        "time": "14:04:40",
+        "event": "Internal 'disconnect laptops' directive drafted",
+        "source": "PR Agent"
+      }
+    ],
+    "compliance_flags": {
+      "regulation_active": [
+        "GDPR",
+        "CCPA"
+      ],
+      "reporting_deadline_hours": 72
+    },
+    "communications": {
+      "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
+      "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+    },
+    "proposed_actions": [
+      {
+        "action_id": "act-01",
+        "action_type": "isolate_host",
+        "target": "LT-MKT-214",
+        "description": "Quarantine patient-zero laptop from the network immediately.",
+        "risk_level": "low"
+      },
+      {
+        "action_id": "act-02",
+        "action_type": "isolate_host",
+        "target": "FS-HR-01",
+        "description": "Halt SMB on the HR file share to stop the encryption spread.",
+        "risk_level": "high"
+      },
+      {
+        "action_id": "act-03",
+        "action_type": "lock_user",
+        "target": "mwilson@company.com",
+        "description": "Disable the compromised marketing account and sessions.",
+        "risk_level": "medium"
+      },
+      {
+        "action_id": "act-04",
+        "action_type": "block_ip",
+        "target": "91.219.236.18",
+        "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+        "risk_level": "low"
+      }
+    ]
+  }
+}

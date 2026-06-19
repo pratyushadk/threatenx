@@ -20,7 +20,6 @@ from band.client.rest import (
 )
 from band.config import load_agent_config
 
-from . import scenario
 from .config import (
     AGENTS,
     AGENTS_BY_NAME,
@@ -28,6 +27,7 @@ from .config import (
     RISK_ASSESSMENT,
     THREAT_DETECTION,
 )
+from .scenario import Scenario, get_scenario, make_marker, strip_marker
 
 # Case-insensitive name -> profile (Band may register e.g. "Threat detection agent").
 _NAME_LOOKUP = {name.lower(): p for name, p in AGENTS_BY_NAME.items()}
@@ -43,18 +43,16 @@ def make_client(handle: str = THREAT_DETECTION.handle) -> AsyncRestClient:
     return AsyncRestClient(base_url=base_url(), api_key=api_key)
 
 
-def bootstrap_message() -> str:
-    f = scenario.FACTS
-    return (
-        f"Anomaly Detected: user {f['user']} logged in from IP {f['romania_ip']} "
-        f"({f['login_location']}) at {f['login_time']}. Last known location was "
-        f"{f['prev_location']} at {f['prev_time']} — a geographic impossibility. "
-        f"Beginning investigation."
-    )
+def bootstrap_message(scenario: Scenario) -> str:
+    """The Threat Detection Agent's opening message, with a hidden scenario marker
+    so the generic live workers know which incident this room represents."""
+    detection = scenario.fallback_narrative["threat-detection-agent"]
+    return f"{detection} {make_marker(scenario.id)}"
 
 
-async def open_incident(client: AsyncRestClient) -> str:
+async def open_incident(client: AsyncRestClient, scenario: Scenario | None = None) -> str:
     """Create the room, invite the other 6 agents, post the bootstrap. Returns room_id."""
+    scenario = scenario or get_scenario(None)
     room = await client.agent_api_chats.create_agent_chat(chat=ChatRoomRequest())
     room_id = room.data.id
 
@@ -77,7 +75,7 @@ async def open_incident(client: AsyncRestClient) -> str:
             ChatMessageRequestMentionsItem(id=agent_id, name=profile.name, handle=profile.handle)
         )
     await client.agent_api_messages.create_agent_chat_message(
-        room_id, message=ChatMessageRequest(content=bootstrap_message(), mentions=mentions)
+        room_id, message=ChatMessageRequest(content=bootstrap_message(scenario), mentions=mentions)
     )
     return room_id
 
@@ -123,7 +121,7 @@ def message_to_entry(msg, seq: int) -> dict:
         "from_agent": sender,
         "handle": handle,
         "llm": llm,
-        "content": msg.content,
+        "content": strip_marker(msg.content),
         "mentions": [],  # Band ChatMessage doesn't expose resolved mentions here
         "message_type": msg.message_type,
         "is_dossier": bool(meta.get("is_dossier")) or handle == "incident-commander",

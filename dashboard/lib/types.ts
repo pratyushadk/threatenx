@@ -52,6 +52,33 @@ export interface Dossier {
   proposed_actions: ProposedAction[];
 }
 
+export interface ContextItem {
+  label: string;
+  value: string;
+}
+
+// One scenario's public bundle (from the bridge /scenarios or public/scenarios.json).
+export interface ScenarioPublic {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  incident_id: string;
+  room_title: string;
+  threat_type: string;
+  severity: Severity;
+  context: ContextItem[];
+  seed_summary: string;
+  seed_event: Record<string, unknown>;
+  detection: Record<string, unknown>;
+  timeline: TimelineEntry[];
+  compliance_flags: ComplianceFlags;
+  communications: Communications;
+  proposed_actions: ProposedAction[];
+  dossier: Dossier;
+  feed: FeedEntry[]; // deterministic offline feed (present in scenarios.json)
+}
+
 export interface Incident {
   incident_id: string;
   room_title: string;

@@ -115,72 +115,73 @@ log_analyzer:
 # ... (repeat for all 7 agents)
 ```
 
-### Running the Demo Simulation
-*(Note: For rapid prototyping, hackathons, and product demonstrations, this uses a seeded, mock data pipeline to ensure perfect, reliable execution without needing live enterprise SIEM credentials.)*
+### Incident Scenarios
 
-To run the mock incident scenario simulating the geographic anomaly detection and subsequent agent collaboration loops:
+Threatenx ships three seeded attack scenarios the agents can investigate. They
+share the identical 7-agent choreography; only the forensic facts differ:
 
-```bash
-python scripts/simulate_incident.py
-```
-*(This runs all 7 agent brains through the in-process `MockMesh` — identical agent
-logic to live mode — seeding the Romanian geo-anomaly and printing the live
-collaboration feed. It writes the full incident to `data/incident.json` and
-`dashboard/public/incident.json` for the dashboard to render.)*
+| ID | Attack | Outcome |
+|:---|:-------|:--------|
+| `romanian-pii` | Geographic anomaly → PII data exfiltration | CRITICAL · GDPR 72h |
+| `ransomware-lateral` | Malicious PDF → ransomware lateral movement to HR share | CRITICAL · GDPR/CCPA |
+| `aws-cryptojacking` | Leaked IAM key → rogue GPU EC2 cryptomining | CRITICAL · no PII (financial) |
 
-### Watch the LIVE multi-agent cascade in the dashboard
-
-The dashboard streams the real Band room over a WebSocket **bridge**
-(`scripts/dashboard_bridge.py`). The browser talks to the bridge; the bridge
-holds the Band keys and mirrors the live room — keys never reach the browser.
-
-```
- Browser ⇄ (WebSocket) ⇄ dashboard_bridge.py ⇄ (Band SDK/REST) ⇄ Band.ai mesh
-```
-
-Use **three terminals** (all from the repo root, venv activated):
+### Running a scenario in your terminal (MOCK mode)
+*(Self-contained "seeded mock data pipeline" — reliable, no live SIEM needed.)*
 
 ```bash
-# 0. one-time: confirm all 7 agents authenticate to Band
-python scripts/verify_setup.py
+python scripts/simulate_incident.py                     # default scenario
+python scripts/simulate_incident.py ransomware-lateral  # a specific scenario
+python scripts/simulate_incident.py all                 # every scenario
+```
+*(Runs all 7 agent brains through the in-process `MockMesh` — identical agent
+logic to live mode — and writes `data/incident_<id>.json`.)*
 
-# Terminal 1 — start the 7 live agent workers (they connect + wait for @mentions)
-bash scripts/start_agents.sh
+### The interactive dashboard (pick a scenario → trigger → watch live)
 
-# Terminal 2 — start the bridge in LIVE mode. On startup it creates the incident
-# room, invites the agents, posts the bootstrap detection, then polls the live
-# room and streams every message to the dashboard. (Wait ~5s after Terminal 1.)
-THREATENX_BRIDGE_MODE=live  python scripts/dashboard_bridge.py
+The dashboard talks to a Python **bridge** (`scripts/dashboard_bridge.py`) over a
+WebSocket. The browser tells the bridge which scenario to run; the bridge spins
+up the agents and streams each message live. Band keys stay server-side.
 
-# Terminal 3 — start the dashboard
+```
+ Browser ⇄ (WebSocket) ⇄ dashboard_bridge.py ⇄ (agents / Band) ⇄ mesh
+```
+
+```bash
+# 1. export scenario metadata for the UI (selector + context + offline fallback)
+python scripts/export_scenarios.py
+
+# 2. start the bridge (simulate mode is the default: real Gemini/Groq agents,
+#    in-process, streamed live — the reliable demo path)
+python scripts/dashboard_bridge.py
+
+# 3. start the dashboard
 cd dashboard && npm install && npm run dev    # http://localhost:3000
 ```
 
-Open **http://localhost:3000** — the header shows **● LIVE · Band mesh** and the
-collaboration feed fills in as the agents talk over the real mesh. The system
-timeline, dossier/communications viewer, and the HITL **Action Center**
-(approve → POSTs `/api/approve`) update alongside. Type in the message box to
-post into the live room as the operator.
+In the UI: **pick a scenario** in the left rail → read the seeded facts and the
+raw EDR alert → click **▶ Trigger Incident Response**. The 7 colour-coded agents
+stream their analysis in real time, the timeline fills in, and the Incident
+Commander stages a containment playbook in the **Action Center** for approval.
 
-> One-shot alternative (no dashboard streaming): `python scripts/trigger_incident.py`
-> just creates the room and bootstraps the cascade; watch it in the Band web app.
+### Going live on the real Band mesh
 
-### Test the live UI path without the mesh (replay mode)
-
-The bridge's **replay** mode re-streams `data/incident.json` over the exact same
-WebSocket, so you can demo/develop the real-time UI with zero network:
+To drive the actual Band.ai mesh instead of the in-process simulation:
 
 ```bash
-python scripts/simulate_incident.py                 # produce data/incident.json
-python scripts/dashboard_bridge.py                  # replay is the default mode
-cd dashboard && npm run dev                          # badge shows "REPLAY (bridge)"
+python scripts/verify_setup.py                       # confirm 7/7 agents connect
+bash   scripts/start_agents.sh                       # Terminal 1: the 7 live workers
+THREATENX_BRIDGE_MODE=live python scripts/dashboard_bridge.py   # Terminal 2: live bridge
+cd dashboard && npm run dev                          # Terminal 3: dashboard
 ```
+The bridge then creates a real Band room per trigger, posts the bootstrap (with a
+hidden `[[scn:<id>]]` marker so the generic workers know the scenario), and polls
+the live transcript. Header badge reads **● LIVE · Band mesh**.
 
-If the bridge isn't running at all, the dashboard still works: it falls back to
-animating the static `public/incident.json` (badge: "offline (static)").
-
-> The dashboard points at `ws://localhost:8787/ws` by default. Override with
-> `NEXT_PUBLIC_BRIDGE_URL` (e.g. for a deployed bridge).
+> One-shot (no dashboard): `python scripts/trigger_incident.py <scenario-id>`.
+> The dashboard points at `ws://localhost:8787/ws`; override with
+> `NEXT_PUBLIC_BRIDGE_URL`. If no bridge is running, the dashboard replays the
+> bundled `public/scenarios.json` feed (badge: "offline (replay)").
 
 ### LLM "Mix and Match" notes
 - The **Incident Commander** reasons with **Llama 3 (70B) via Groq**.
