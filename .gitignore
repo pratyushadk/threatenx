@@ -24,3 +24,9 @@ npm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# ── Reference Docs (Not for commit) ─────────────────────────
+THENVOI_REFERENCE.md
+bandai_info_part1
+bandai_info_part2
+DEPLOYMENT.md
