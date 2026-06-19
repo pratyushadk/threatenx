@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 # Model identifiers for the "Mix and Match" strategy.
 # NOTE: PRD specifies "Gemini 1.5 Flash", but 1.5 is retired on the Gemini API.
 # 2.5 Flash is the current equivalent fast tier for structured worker parsing.
-GEMINI_MODEL = "gemini-1.5-flash"          # fast, structured worker output (higher free-tier quota)
+GEMINI_MODEL = "gemini-2.5-flash"          # fast, structured worker output
 GROQ_MODEL = "llama-3.3-70b-versatile"     # Llama 3 reasoning for the Commander
 
 # The human-in-the-loop participant the Commander hands the dossier to.

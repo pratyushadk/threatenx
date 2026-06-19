@@ -1,65 +1,71 @@
 #!/usr/bin/env python
-"""Clear all old Threatenx Band.ai chat rooms so agents start fresh.
+"""Mark all pending Band.ai messages as failed so agents start fresh.
 
-Run this whenever agents are stuck re-processing old messages.
-Uses the Incident Commander's API key to list and delete all rooms.
+The Band API does not expose room deletion, but we can drain every agent's
+message queue by marking all pending messages as 'failed'. The Band SDK will
+then skip them on the next run.
 """
-import httpx
-import yaml
 import sys
+import yaml
+import asyncio
 
-BASE_URL = "https://app.band.ai/api/v1"
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-# Load all agent API keys from agent_config.yaml
+from thenvoi_rest import AsyncRestClient
+
+BASE_URL = "https://app.band.ai"
+
 with open("agent_config.yaml") as f:
     config = yaml.safe_load(f)
 
-total_deleted = 0
 
-for agent_handle, agent_cfg in config.items():
-    api_key = agent_cfg["api_key"]
-    headers = {"Authorization": f"Bearer {api_key}"}
-
-    print(f"\n[{agent_handle}] Fetching rooms...")
+async def drain_agent(handle: str, api_key: str):
+    client = AsyncRestClient(base_url=BASE_URL, api_key=api_key)
+    print(f"\n[{handle}] Fetching rooms...")
+    failed_count = 0
     try:
-        resp = httpx.get(
-            f"{BASE_URL}/agent/chats",
-            headers=headers,
-            params={"page": 1, "page_size": 100},
-            timeout=15,
-        )
-        resp.raise_for_status()
-        rooms = resp.json()
-
-        # Handle both list response and dict with 'data' key
-        if isinstance(rooms, dict):
-            rooms = rooms.get("data", [])
-
+        rooms_resp = await client.agent_api_chats.list_agent_chats(page=1, page_size=100)
+        rooms = getattr(rooms_resp, "data", rooms_resp) or []
         if not rooms:
             print(f"  No rooms found.")
-            continue
+            return 0
 
-        print(f"  Found {len(rooms)} room(s). Deleting...")
+        print(f"  Found {len(rooms)} room(s). Draining pending messages...")
         for room in rooms:
-            room_id = room.get("id") or room.get("chat_id")
+            room_id = getattr(room, "id", None) or getattr(room, "chat_id", None)
             if not room_id:
                 continue
+            # Pull all pending messages and mark them failed
             try:
-                del_resp = httpx.delete(
-                    f"{BASE_URL}/agent/chats/{room_id}",
-                    headers=headers,
-                    timeout=10,
+                msgs_resp = await client.agent_api_messages.list_agent_messages(
+                    chat_id=room_id, status="processing", page=1, page_size=100
                 )
-                if del_resp.status_code in (200, 204, 404):
-                    print(f"  ✓ Deleted room {room_id}")
-                    total_deleted += 1
-                else:
-                    print(f"  ✗ Room {room_id}: {del_resp.status_code} {del_resp.text[:80]}")
+                msgs = getattr(msgs_resp, "data", msgs_resp) or []
+                for msg in msgs:
+                    msg_id = getattr(msg, "id", None)
+                    if not msg_id:
+                        continue
+                    try:
+                        await client.agent_api_messages.mark_agent_message_failed(
+                            chat_id=room_id, message_id=msg_id
+                        )
+                        print(f"  [FAILED] room={room_id[:8]}... msg={msg_id[:8]}...")
+                        failed_count += 1
+                    except Exception as e:
+                        print(f"  [SKIP] msg {msg_id[:8]}: {str(e)[:60]}")
             except Exception as e:
-                print(f"  ✗ Room {room_id} error: {e}")
-
+                print(f"  [SKIP] room {room_id[:8]}: {str(e)[:60]}")
     except Exception as e:
-        print(f"  Error fetching rooms: {e}")
+        print(f"  Error: {e}")
+    return failed_count
 
-print(f"\n✅ Done. Deleted {total_deleted} room(s) across all agents.")
-print("You can now restart agents fresh — no old messages will haunt them!")
+
+async def main():
+    total = 0
+    for handle, cfg in config.items():
+        total += await drain_agent(handle, cfg["api_key"])
+    print(f"\n[DONE] Marked {total} pending message(s) as failed across all agents.")
+    print("Agents will now start fresh with no old stuck messages!")
+
+
+asyncio.run(main())

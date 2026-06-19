@@ -57,13 +57,9 @@ def _gemini_complete(system: str, user: str) -> str:
         raise
     except Exception as exc:  # noqa: BLE001 - any failure -> fallback
         exc_str = str(exc)
-        # On 429, extract the retry delay and sleep before giving up.
+        # On 429, we immediately fall back to the canned narrative to keep the demo fast.
         if "429" in exc_str or "quota" in exc_str.lower():
-            import re
-            match = re.search(r"retry.*?(\d+)\s*s", exc_str, re.IGNORECASE)
-            delay = min(int(match.group(1)) if match else 15, 30)
-            logger.warning("Gemini 429 — sleeping %ds before fallback", delay)
-            time.sleep(delay)
+            logger.warning("Gemini 429 Quota Exceeded — falling back instantly to keep demo fast.")
         raise LLMUnavailable(f"Gemini call failed: {exc}") from exc
 
 

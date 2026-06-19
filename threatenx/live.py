@@ -112,8 +112,15 @@ async def run_agent_live(handle: str) -> None:
     if os.getenv("THENVOI_REST_URL"):
         create_kwargs["rest_url"] = os.environ["THENVOI_REST_URL"]
 
+    from band.runtime.types import SessionConfig, AgentConfig
+
     adapter = ThreatenxAdapter(AgentBrain(profile))
-    agent = Agent.create(adapter=adapter, **create_kwargs)
+    agent = Agent.create(
+        adapter=adapter,
+        config=AgentConfig(auto_subscribe_existing_rooms=False),
+        session_config=SessionConfig(enable_context_hydration=False),
+        **create_kwargs
+    )
 
     logger.info("%s connecting to Band mesh...", profile)
     await agent.run()

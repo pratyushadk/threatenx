@@ -1,51 +1,49 @@
 {
-  "incident_id": "incident-2026-06-17-rw",
-  "scenario_id": "ransomware-lateral",
-  "name": "Ransomware Lateral Movement",
-  "room_title": "#incident-2026-06-17-rw",
+  "incident_id": "incident-2026-06-14-geo",
+  "scenario_id": "romanian-pii",
+  "name": "Romanian PII Breach",
+  "room_title": "#incident-2026-06-14-geo",
   "severity": "critical",
-  "generated_at": "2026-06-19T04:50:31.005254+00:00",
+  "generated_at": "2026-06-19T06:21:47.115881+00:00",
   "context": [
     {
       "label": "Compromised user",
-      "value": "mwilson@company.com (Marketing)"
+      "value": "jsmith@company.com"
     },
     {
-      "label": "Patient zero",
-      "value": "LT-MKT-214 (laptop)"
+      "label": "Source IP",
+      "value": "185.112.144.12 (Romania)"
     },
     {
-      "label": "Dropper",
-      "value": "Q3_Invoice.pdf.exe"
+      "label": "Prior login",
+      "value": "Chicago, USA \u2014 4h earlier"
     },
     {
-      "label": "Lateral target",
-      "value": "FS-HR-01 (HR file share)"
+      "label": "Target asset",
+      "value": "DB-Prod-09 (Customer DB)"
     },
     {
-      "label": "Encrypted",
-      "value": "~38,000 files (.forge)"
+      "label": "Exfiltrated",
+      "value": "4.2 GB PII \u00b7 ~150,000 EU residents"
     },
     {
-      "label": "At risk",
-      "value": "SSNs/salaries \u00b7 ~12,000 employees"
+      "label": "Dropped file",
+      "value": "dump_pii.py"
     }
   ],
   "seed_event": {
-    "timestamp": "2026-06-17T14:02:00Z",
-    "log_id": "log-edr-44120",
-    "source_ip": "10.20.4.214",
-    "destination_ip": "10.20.9.10",
-    "event_type": "file_access",
-    "severity": "high",
-    "user_id": "mwilson@company.com",
-    "location": "HQ-Marketing-Floor3",
+    "timestamp": "2026-06-14T10:15:00Z",
+    "log_id": "log-ad-99812",
+    "source_ip": "185.112.144.12",
+    "destination_ip": "192.168.12.9",
+    "event_type": "login",
+    "severity": "medium",
+    "user_id": "jsmith@company.com",
+    "location": "Romania",
     "status": "success",
     "metadata": {
-      "process": "Q3_Invoice.pdf.exe",
-      "files_encrypted_per_min": 1450,
-      "encrypted_extension": ".forge",
-      "ransom_note": "README_RESTORE.txt"
+      "auth_method": "MFA_Token",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     }
   },
   "feed": [
@@ -55,7 +53,7 @@
       "from_agent": "EDR Telemetry",
       "handle": "system",
       "llm": null,
-      "content": "EDR ALERT log-edr-44120: rapid file encryption on LT-MKT-214 (~1,450 files/min, .forge) after mwilson@company.com executed Q3_Invoice.pdf.exe at 14:02 UTC. Ransom note README_RESTORE.txt dropped.\nRaw event:\n{\n  \"timestamp\": \"2026-06-17T14:02:00Z\",\n  \"log_id\": \"log-edr-44120\",\n  \"source_ip\": \"10.20.4.214\",\n  \"destination_ip\": \"10.20.9.10\",\n  \"event_type\": \"file_access\",\n  \"severity\": \"high\",\n  \"user_id\": \"mwilson@company.com\",\n  \"location\": \"HQ-Marketing-Floor3\",\n  \"status\": \"success\",\n  \"metadata\": {\n    \"process\": \"Q3_Invoice.pdf.exe\",\n    \"files_encrypted_per_min\": 1450,\n    \"encrypted_extension\": \".forge\",\n    \"ransom_note\": \"README_RESTORE.txt\"\n  }\n}",
+      "content": "EDR ALERT log-ad-99812: successful login for jsmith@company.com from 185.112.144.12 (Romania) at 10:15 UTC via MFA_Token. Prior login Chicago, USA at 06:12 UTC.\nRaw event:\n{\n  \"timestamp\": \"2026-06-14T10:15:00Z\",\n  \"log_id\": \"log-ad-99812\",\n  \"source_ip\": \"185.112.144.12\",\n  \"destination_ip\": \"192.168.12.9\",\n  \"event_type\": \"login\",\n  \"severity\": \"medium\",\n  \"user_id\": \"jsmith@company.com\",\n  \"location\": \"Romania\",\n  \"status\": \"success\",\n  \"metadata\": {\n    \"auth_method\": \"MFA_Token\",\n    \"user_agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\"\n  }\n}",
       "mentions": [
         "Threat Detection Agent"
       ],
@@ -69,7 +67,7 @@
       "from_agent": "Threat Detection Agent",
       "handle": "threat-detection-agent",
       "llm": "gemini",
-      "content": "A geographic login anomaly has been detected for mwilson@company",
+      "content": "Anomaly Detected: User jsmith@company.com logged in from IP 185.112.144.12 (Romania) at 10:15 UTC. Last known location was Chicago, USA at 06:12 UTC. Please investigate.",
       "mentions": [
         "Log Analysis Agent",
         "Risk Assessment Agent"
@@ -79,18 +77,18 @@
       "payload": {
         "from_agent": "Threat Detection Agent",
         "to_agent": "Log Analysis Agent, Risk Assessment Agent",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "alert",
         "content": {
-          "detection_id": "det-2026-617-rw",
+          "detection_id": "det-2026-614-01",
           "linked_logs": [
-            "log-edr-44120"
+            "log-ad-99812"
           ],
-          "threat_type": "ransomware",
-          "confidence_score": 0.93,
+          "threat_type": "geographic_anomaly",
+          "confidence_score": 0.95,
           "severity": "high",
           "agent": "ThreatDetectionAgent",
-          "summary": "Rapid mass file-encryption on LT-MKT-214 (mwilson@company.com) following execution of Q3_Invoice.pdf.exe."
+          "summary": "Successful login for jsmith@company.com from a Romanian IP while a Chicago login was active 4 hours prior."
         }
       }
     },
@@ -100,7 +98,7 @@
       "from_agent": "Log Analysis Agent",
       "handle": "log-analysis-agent",
       "llm": "gemini",
-      "content": "Log analysis confirms the compromised mwilson@company.com session accessed",
+      "content": "Investigation results: session executed `SELECT * FROM Customers` on DB-Prod-09. 4.2 GB transferred to external host 185.112.144.12. Suspicious file dump_pii.py left in C:\\Users\\jsmith\\AppData\\Local\\Temp. Please analyze this file.",
       "mentions": [
         "Malware Analysis Agent"
       ],
@@ -109,17 +107,18 @@
       "payload": {
         "from_agent": "Log Analysis Agent",
         "to_agent": "Malware Analysis Agent",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "finding",
         "content": {
-          "patient_zero": "LT-MKT-214",
-          "compromised_user": "mwilson@company.com",
-          "lateral_target": "FS-HR-01 (HR file share)",
-          "protocol": "SMB / 445",
-          "files_encrypted": 38000,
-          "ransom_note": "README_RESTORE.txt",
-          "dropper": "Q3_Invoice.pdf.exe",
-          "spread_method": "credential reuse + SMB share enumeration"
+          "compromised_user": "jsmith@company.com",
+          "accessed_server": "DB-Prod-09",
+          "query_executed": "SELECT * FROM Customers",
+          "exfiltration_volume": "4.2 GB",
+          "exfiltration_destination": "185.112.144.12",
+          "exfiltration_url": "https://exfil-server-romania.com/incoming",
+          "suspicious_file": "dump_pii.py",
+          "file_path": "C:\\Users\\jsmith\\AppData\\Local\\Temp\\dump_pii.py",
+          "md5_hash": "e99a18c428cb38d5f260853678922e03"
         }
       }
     },
@@ -129,7 +128,7 @@
       "from_agent": "Malware Analysis Agent",
       "handle": "malware-analysis-agent",
       "llm": "gemini",
-      "content": "Malware analysis classifies Q3_Invoice.pdf.exe as",
+      "content": "Analysis of dump_pii.py: an exfiltration script disguised as a backup tool. Disables local audit logs and beacons to exfil-server-romania.com. Signature matches a Trojan framework. Please update incident severity.",
       "mentions": [
         "Risk Assessment Agent"
       ],
@@ -138,22 +137,22 @@
       "payload": {
         "from_agent": "Malware Analysis Agent",
         "to_agent": "Risk Assessment Agent",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "finding",
         "content": {
-          "file_name": "Q3_Invoice.pdf.exe",
-          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-          "classification": "BlackForge ransomware (LockBit family)",
-          "confidence": 0.96,
+          "file_name": "dump_pii.py",
+          "sha256": "3b7c9f1e2a4d6b8c0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d",
+          "classification": "Trojan (data-exfiltration framework)",
+          "confidence": 0.97,
           "behaviors": [
-            "AES-256 file encryption (.forge extension)",
-            "Deletes Volume Shadow Copies (vssadmin)",
-            "Disables Windows Defender real-time protection",
-            "Spreads laterally over SMB",
-            "Drops ransom note README_RESTORE.txt"
+            "Embedded obfuscated exfiltration routines",
+            "Hardcoded C2 domain: exfil-server-romania.com",
+            "Disables local audit logging (EventLog-Security)",
+            "Modifies registry keys to evade detection"
           ],
           "c2_indicators": [
-            "91.219.236.18"
+            "exfil-server-romania.com",
+            "185.112.144.12"
           ]
         }
       }
@@ -164,7 +163,7 @@
       "from_agent": "Risk Assessment Agent",
       "handle": "risk-assessment-agent",
       "llm": "gemini",
-      "content": "This incident is rated Critical due to active encryption of the Tier-1 HR",
+      "content": "Risk Profile Updated: Severity CRITICAL. Compromised asset DB-Prod-09 (active customer database) holding PII for ~150,000 EU residents. GDPR scope confirmed. Action required immediately.",
       "mentions": [
         "Compliance Agent",
         "PR Agent"
@@ -174,24 +173,23 @@
       "payload": {
         "from_agent": "Risk Assessment Agent",
         "to_agent": "Compliance Agent, PR Agent",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "alert",
         "content": {
           "severity": "critical",
-          "risk_score": 9.4,
-          "compromised_asset": "FS-HR-01",
-          "asset_classification": "HR File Share (Tier-1)",
+          "risk_score": 9.6,
+          "compromised_asset": "DB-Prod-09",
+          "asset_classification": "Active Customer Database (Tier-1)",
           "data_exposed": [
-            "Employee SSNs",
-            "Salaries",
-            "Performance reviews"
+            "Names",
+            "Emails",
+            "Hashed Passwords"
           ],
-          "affected_records": 12000,
+          "affected_records": 150000,
           "regulatory_scope": [
-            "GDPR",
-            "CCPA"
+            "GDPR"
           ],
-          "business_impact": "Active encryption of the HR file share: operational outage plus exposure of PII for ~12,000 employees."
+          "business_impact": "Confirmed exfiltration of PII for ~150,000 EU residents from the primary customer database. Reputational and regulatory exposure."
         }
       }
     },
@@ -201,7 +199,7 @@
       "from_agent": "Compliance Agent",
       "handle": "compliance-agent",
       "llm": "gemini",
-      "content": "This is a confirmed personal-data breach, falling under GDPR Article 33",
+      "content": "Regulatory alert: confirmed PII breach under GDPR Article 33. 72-hour reporting clock started. Draft notification prepared: GDPR_Breach_Report_Incident_2026.pdf.",
       "mentions": [
         "Incident Commander"
       ],
@@ -210,17 +208,18 @@
       "payload": {
         "from_agent": "Compliance Agent",
         "to_agent": "Incident Commander",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "recommendation",
         "content": {
-          "regulation": "GDPR / CCPA",
+          "regulation": "GDPR",
+          "article": "Article 33",
           "breach_confirmed": true,
           "reporting_deadline_hours": 72,
           "notification_targets": [
             "Lead Supervisory Authority (DPA)",
-            "Affected employees"
+            "Affected data subjects (EU residents)"
           ],
-          "document": "Ransomware_Breach_Report_2026.pdf"
+          "document": "GDPR_Breach_Report_Incident_2026.pdf"
         }
       }
     },
@@ -230,7 +229,7 @@
       "from_agent": "PR Agent",
       "handle": "pr-agent",
       "llm": "gemini",
-      "content": "Drafts for customer alerts, internal staff memos, and public press",
+      "content": "Draft communications completed: customer password-reset alert, internal executive briefing, and public press release. Recommended tone: transparent, reassuring, safety-first.",
       "mentions": [
         "Incident Commander"
       ],
@@ -239,13 +238,13 @@
       "payload": {
         "from_agent": "PR Agent",
         "to_agent": "Incident Commander",
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "message_type": "recommendation",
         "content": {
-          "internal_memo_draft": "URGENT \u2014 ALL STAFF: Disconnect your laptop from the network NOW (unplug Ethernet, disable Wi-Fi). Do not shut down. Await IT.",
-          "customer_alert_draft": "We are managing an internal security incident. Customer-facing services are unaffected; we will share updates as needed.",
-          "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our incident-response process.",
-          "recommended_tone": "urgent, directive, calm"
+          "customer_alert_draft": "Subject: Important Security Notice \u2014 Please Reset Your Password\n\nWe recently detected unauthorized access affecting some customer account data. As a precaution we are requiring a password reset.",
+          "press_release_draft": "FOR IMMEDIATE RELEASE: We identified and contained a security incident involving unauthorized access to a customer database.",
+          "internal_memo_draft": "EXECUTIVE BRIEFING: Confirmed PII breach (DB-Prod-09). GDPR 72-hour clock active. Containment staged for approval.",
+          "recommended_tone": "transparent, reassuring, safety-first"
         }
       }
     },
@@ -255,85 +254,84 @@
       "from_agent": "Incident Commander",
       "handle": "incident-commander",
       "llm": "groq",
-      "content": "Incident confirmed as critical with active encryption of Tier-1 HR data, classified as a personal-data breach under GDPR Article 33. The kill chain involves the execution of Q3_Invoice.pdf.exe by mwilson@company.com, followed by rapid file encryption and lateral spread via SMB to the HR share. A full dossier with a staged containment playbook, including IP block, account lockout, host isolation, and credential reset, is being submitted to the Human Security Officer for approval.",
+      "content": "Incident confirmed as CRITICAL, with a kill chain involving an anomalous login from Romania, followed by unauthorized access to DB-Prod-09, exfiltration of 4.2 GB of PII, and confirmation of a Trojan script. A full dossier with a staged containment playbook, including IP block, account lockout, host isolation, and credential reset, is being submitted to the Human Security Officer for approval, in accordance with GDPR requirements and the 72-hour reporting deadline.",
       "mentions": [
         "Security Officer"
       ],
       "message_type": "recommendation",
       "is_dossier": true,
       "payload": {
-        "incident_id": "incident-2026-06-17-rw",
+        "incident_id": "incident-2026-06-14-geo",
         "severity": "critical",
         "timeline": [
           {
-            "time": "14:02:00",
-            "event": "Mass file encryption detected on LT-MKT-214",
+            "time": "10:15:00",
+            "event": "Anomaly detected: Login from Romania",
             "source": "Threat Detection Agent"
           },
           {
-            "time": "14:02:40",
-            "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+            "time": "10:15:30",
+            "event": "DB-Prod-09 accessed; 4.2 GB exfiltrated",
             "source": "Log Analysis Agent"
           },
           {
-            "time": "14:03:10",
-            "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+            "time": "10:16:00",
+            "event": "dump_pii.py confirmed as Trojan script",
             "source": "Malware Analysis Agent"
           },
           {
-            "time": "14:03:40",
-            "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+            "time": "10:16:30",
+            "event": "Severity CRITICAL; GDPR scope (PII of 150k EU residents)",
             "source": "Risk Assessment Agent"
           },
           {
-            "time": "14:04:10",
-            "event": "GDPR/CCPA 72-hour notification clock started",
+            "time": "10:17:00",
+            "event": "GDPR 72-hour reporting clock started",
             "source": "Compliance Agent"
           },
           {
-            "time": "14:04:40",
-            "event": "Internal 'disconnect laptops' directive drafted",
+            "time": "10:17:30",
+            "event": "Customer/press/internal communications drafted",
             "source": "PR Agent"
           }
         ],
         "compliance_flags": {
           "regulation_active": [
-            "GDPR",
-            "CCPA"
+            "GDPR"
           ],
           "reporting_deadline_hours": 72
         },
         "communications": {
-          "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
-          "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+          "customer_alert_draft": "Subject: Important Security Notice \u2014 Please Reset Your Password\n\nWe recently detected unauthorized access affecting some customer account data. As a precaution we are requiring a password reset. Your security is our priority and we are taking immediate action.",
+          "press_release_draft": "FOR IMMEDIATE RELEASE: We identified and contained a security incident involving unauthorized access to a customer database. We have engaged regulators, notified affected users, and implemented additional safeguards."
         },
         "proposed_actions": [
           {
             "action_id": "act-01",
-            "action_type": "isolate_host",
-            "target": "LT-MKT-214",
-            "description": "Quarantine patient-zero laptop from the network immediately.",
+            "action_type": "block_ip",
+            "target": "185.112.144.12",
+            "description": "Block Romanian exfiltration destination IP at the firewall.",
             "risk_level": "low"
           },
           {
             "action_id": "act-02",
-            "action_type": "isolate_host",
-            "target": "FS-HR-01",
-            "description": "Halt SMB on the HR file share to stop the encryption spread.",
-            "risk_level": "high"
+            "action_type": "lock_user",
+            "target": "jsmith@company.com",
+            "description": "Revoke active AD sessions and disable logins for jsmith.",
+            "risk_level": "medium"
           },
           {
             "action_id": "act-03",
-            "action_type": "lock_user",
-            "target": "mwilson@company.com",
-            "description": "Disable the compromised marketing account and sessions.",
+            "action_type": "isolate_host",
+            "target": "DB-Prod-09",
+            "description": "Restrict inbound queries to DB-Prod-09 pending forensics.",
             "risk_level": "medium"
           },
           {
             "action_id": "act-04",
-            "action_type": "block_ip",
-            "target": "91.219.236.18",
-            "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+            "action_type": "password_reset",
+            "target": "all-affected-customers",
+            "description": "Trigger a system-wide password reset for affected accounts.",
             "risk_level": "low"
           }
         ]
@@ -342,150 +340,148 @@
   ],
   "timeline": [
     {
-      "time": "14:02:00",
-      "event": "Mass file encryption detected on LT-MKT-214",
+      "time": "10:15:00",
+      "event": "Anomaly detected: Login from Romania",
       "source": "Threat Detection Agent"
     },
     {
-      "time": "14:02:40",
-      "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+      "time": "10:15:30",
+      "event": "DB-Prod-09 accessed; 4.2 GB exfiltrated",
       "source": "Log Analysis Agent"
     },
     {
-      "time": "14:03:10",
-      "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+      "time": "10:16:00",
+      "event": "dump_pii.py confirmed as Trojan script",
       "source": "Malware Analysis Agent"
     },
     {
-      "time": "14:03:40",
-      "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+      "time": "10:16:30",
+      "event": "Severity CRITICAL; GDPR scope (PII of 150k EU residents)",
       "source": "Risk Assessment Agent"
     },
     {
-      "time": "14:04:10",
-      "event": "GDPR/CCPA 72-hour notification clock started",
+      "time": "10:17:00",
+      "event": "GDPR 72-hour reporting clock started",
       "source": "Compliance Agent"
     },
     {
-      "time": "14:04:40",
-      "event": "Internal 'disconnect laptops' directive drafted",
+      "time": "10:17:30",
+      "event": "Customer/press/internal communications drafted",
       "source": "PR Agent"
     }
   ],
   "compliance_flags": {
     "regulation_active": [
-      "GDPR",
-      "CCPA"
+      "GDPR"
     ],
     "reporting_deadline_hours": 72
   },
   "communications": {
-    "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
-    "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+    "customer_alert_draft": "Subject: Important Security Notice \u2014 Please Reset Your Password\n\nWe recently detected unauthorized access affecting some customer account data. As a precaution we are requiring a password reset. Your security is our priority and we are taking immediate action.",
+    "press_release_draft": "FOR IMMEDIATE RELEASE: We identified and contained a security incident involving unauthorized access to a customer database. We have engaged regulators, notified affected users, and implemented additional safeguards."
   },
   "proposed_actions": [
     {
       "action_id": "act-01",
-      "action_type": "isolate_host",
-      "target": "LT-MKT-214",
-      "description": "Quarantine patient-zero laptop from the network immediately.",
+      "action_type": "block_ip",
+      "target": "185.112.144.12",
+      "description": "Block Romanian exfiltration destination IP at the firewall.",
       "risk_level": "low"
     },
     {
       "action_id": "act-02",
-      "action_type": "isolate_host",
-      "target": "FS-HR-01",
-      "description": "Halt SMB on the HR file share to stop the encryption spread.",
-      "risk_level": "high"
+      "action_type": "lock_user",
+      "target": "jsmith@company.com",
+      "description": "Revoke active AD sessions and disable logins for jsmith.",
+      "risk_level": "medium"
     },
     {
       "action_id": "act-03",
-      "action_type": "lock_user",
-      "target": "mwilson@company.com",
-      "description": "Disable the compromised marketing account and sessions.",
+      "action_type": "isolate_host",
+      "target": "DB-Prod-09",
+      "description": "Restrict inbound queries to DB-Prod-09 pending forensics.",
       "risk_level": "medium"
     },
     {
       "action_id": "act-04",
-      "action_type": "block_ip",
-      "target": "91.219.236.18",
-      "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+      "action_type": "password_reset",
+      "target": "all-affected-customers",
+      "description": "Trigger a system-wide password reset for affected accounts.",
       "risk_level": "low"
     }
   ],
   "dossier": {
-    "incident_id": "incident-2026-06-17-rw",
+    "incident_id": "incident-2026-06-14-geo",
     "severity": "critical",
     "timeline": [
       {
-        "time": "14:02:00",
-        "event": "Mass file encryption detected on LT-MKT-214",
+        "time": "10:15:00",
+        "event": "Anomaly detected: Login from Romania",
         "source": "Threat Detection Agent"
       },
       {
-        "time": "14:02:40",
-        "event": "Lateral spread via SMB to HR share FS-HR-01 (~38k files)",
+        "time": "10:15:30",
+        "event": "DB-Prod-09 accessed; 4.2 GB exfiltrated",
         "source": "Log Analysis Agent"
       },
       {
-        "time": "14:03:10",
-        "event": "Dropper confirmed: BlackForge ransomware (LockBit family)",
+        "time": "10:16:00",
+        "event": "dump_pii.py confirmed as Trojan script",
         "source": "Malware Analysis Agent"
       },
       {
-        "time": "14:03:40",
-        "event": "Severity CRITICAL \u2014 employee PII on FS-HR-01",
+        "time": "10:16:30",
+        "event": "Severity CRITICAL; GDPR scope (PII of 150k EU residents)",
         "source": "Risk Assessment Agent"
       },
       {
-        "time": "14:04:10",
-        "event": "GDPR/CCPA 72-hour notification clock started",
+        "time": "10:17:00",
+        "event": "GDPR 72-hour reporting clock started",
         "source": "Compliance Agent"
       },
       {
-        "time": "14:04:40",
-        "event": "Internal 'disconnect laptops' directive drafted",
+        "time": "10:17:30",
+        "event": "Customer/press/internal communications drafted",
         "source": "PR Agent"
       }
     ],
     "compliance_flags": {
       "regulation_active": [
-        "GDPR",
-        "CCPA"
+        "GDPR"
       ],
       "reporting_deadline_hours": 72
     },
     "communications": {
-      "customer_alert_draft": "We are managing an internal security incident. Customer-facing services remain available and we will provide updates if anything changes.",
-      "press_release_draft": "Holding statement: We are responding to a contained internal security incident and have engaged our full incident-response process. There is no indication of customer impact at this time."
+      "customer_alert_draft": "Subject: Important Security Notice \u2014 Please Reset Your Password\n\nWe recently detected unauthorized access affecting some customer account data. As a precaution we are requiring a password reset. Your security is our priority and we are taking immediate action.",
+      "press_release_draft": "FOR IMMEDIATE RELEASE: We identified and contained a security incident involving unauthorized access to a customer database. We have engaged regulators, notified affected users, and implemented additional safeguards."
     },
     "proposed_actions": [
       {
         "action_id": "act-01",
-        "action_type": "isolate_host",
-        "target": "LT-MKT-214",
-        "description": "Quarantine patient-zero laptop from the network immediately.",
+        "action_type": "block_ip",
+        "target": "185.112.144.12",
+        "description": "Block Romanian exfiltration destination IP at the firewall.",
         "risk_level": "low"
       },
       {
         "action_id": "act-02",
-        "action_type": "isolate_host",
-        "target": "FS-HR-01",
-        "description": "Halt SMB on the HR file share to stop the encryption spread.",
-        "risk_level": "high"
+        "action_type": "lock_user",
+        "target": "jsmith@company.com",
+        "description": "Revoke active AD sessions and disable logins for jsmith.",
+        "risk_level": "medium"
       },
       {
         "action_id": "act-03",
-        "action_type": "lock_user",
-        "target": "mwilson@company.com",
-        "description": "Disable the compromised marketing account and sessions.",
+        "action_type": "isolate_host",
+        "target": "DB-Prod-09",
+        "description": "Restrict inbound queries to DB-Prod-09 pending forensics.",
         "risk_level": "medium"
       },
       {
         "action_id": "act-04",
-        "action_type": "block_ip",
-        "target": "91.219.236.18",
-        "description": "Block the BlackForge C2 / payment beacon at the firewall.",
+        "action_type": "password_reset",
+        "target": "all-affected-customers",
+        "description": "Trigger a system-wide password reset for affected accounts.",
         "risk_level": "low"
       }
     ]
